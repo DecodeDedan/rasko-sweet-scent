@@ -96,10 +96,13 @@ export interface LineOutcome {
 
 export interface DeliverySummary {
   id: string
-  client_id: string
-  client_name: string
+  /** The client the work was for; optional, the record is the owner's. */
+  client_id: string | null
+  client_name: string | null
   delivery_date: string
   week: number
+  product: string
+  duty_clerk: string | null
   delivery_note_number: string | null
   gatepass_number: string | null
   grn_number: string | null
@@ -136,7 +139,8 @@ export interface NewDeliveryLine {
 
 export interface NewDelivery {
   id: string
-  clientId: string
+  clientId: string | null
+  product: string
   deliveryDate: string
   deliveryNoteNumber: string | null
   gatepassNumber: string | null
@@ -154,6 +158,7 @@ export interface IntakeLine {
 
 export interface IntakeReport {
   grnNumber: string | null
+  dutyClerk: string | null
   arrivalTempC: number | null
   qcOfficer: string | null
   packhouseManager: string | null
@@ -176,6 +181,14 @@ export interface ReasonRow {
   code: number
   label: string
   lines: number
+}
+
+/**
+ * The owner decides what leaves the farm: only the owner prints or saves the
+ * pack house report for a client.
+ */
+export function canSharePackhouseReport(role: Role): boolean {
+  return role === 'owner'
 }
 
 /** Mirrors the pack house RLS: finance roles see, owner and manager write. */

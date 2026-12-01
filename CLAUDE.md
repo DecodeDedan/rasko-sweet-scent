@@ -384,9 +384,13 @@ photos`. Editing `content/photos.ts` directly is overwritten on the next run.
 - **The cash book is derived, like stock and balances** (`features/ledger`). Never
   store a running balance. A new module that moves money must add its rows to
   `CASH_LINES_SQL` in `ledgerRepository.ts`, or the books silently miss it.
-- **Pack house accepted stems are derived** (received − primary − secondary).
-  Settling a delivery writes the order and the wastage once each, guarded by
-  `order_id` and `wastage_recorded_at`; after settling, the intake is frozen.
+- **The pack house is the owner's record, not the client's** (owner, 2026-12-01).
+  An intake's client is optional; a client sees only the A4 report
+  (`PackhouseReport.tsx`) the owner chooses to print or save, and only the owner
+  can open it (`canSharePackhouseReport`). Accepted stems are derived
+  (received − primary − secondary). Booking to stock writes the wastage and, only
+  with a client, the order, once each, guarded by `order_id` and
+  `wastage_recorded_at`; after that the intake is frozen.
 - **`updateWithinTransaction` decodes the stored row before merging.** It once
   merged the encoded row and multiplied every untouched quantity by 1000.
   Live from 2026-11-06 to 2026-11-24; `repairEncodedPayloads.ts` repairs devices

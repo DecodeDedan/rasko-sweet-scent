@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Button, Field, Input, Modal, Select } from '@rasko/ui'
 
 import { newId } from '../../data/ids.js'
+import { DEFAULT_PRODUCT } from './packhouseRepository.js'
 import type { NewDelivery } from './types.js'
 
 interface Props {
@@ -24,9 +25,10 @@ interface DraftLine {
 
 const blankLine = (): DraftLine => ({ key: newId(), productId: '', stemLength: '', quantity: '' })
 
-/** What leaves the farm: the delivery note, line by line, before the pack house counts it. */
+/** Stems brought into the pack house, line by line, before QC counts them. */
 export function DeliveryForm({ clients, products, today, onClose, onSubmit }: Props) {
   const [clientId, setClientId] = useState('')
+  const [product, setProduct] = useState(DEFAULT_PRODUCT)
   const [deliveryDate, setDeliveryDate] = useState(today)
   const [deliveryNote, setDeliveryNote] = useState('')
   const [gatepass, setGatepass] = useState('')
@@ -42,7 +44,8 @@ export function DeliveryForm({ clients, products, today, onClose, onSubmit }: Pr
     setError(null)
     setIsSaving(true)
     const result = await onSubmit({
-      clientId,
+      clientId: clientId || null,
+      product,
       deliveryDate,
       deliveryNoteNumber: deliveryNote || null,
       gatepassNumber: gatepass || null,
@@ -64,15 +67,15 @@ export function DeliveryForm({ clients, products, today, onClose, onSubmit }: Pr
       isOpen
       size="lg"
       onClose={onClose}
-      title="Record a delivery to a pack house"
-      description="Enter the delivery note as it left the farm. The pack house's counts are recorded when its intake report comes back."
+      title="Record a pack house intake"
+      description="Enter the stems brought in, as on the delivery note. The QC counts are recorded next."
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={isSaving}>
             Cancel
           </Button>
           <Button variant="primary" onClick={() => void handleSubmit()} isLoading={isSaving}>
-            Record delivery
+            Record intake
           </Button>
         </>
       }
@@ -84,18 +87,25 @@ export function DeliveryForm({ clients, products, today, onClose, onSubmit }: Pr
           </p>
         ) : null}
 
-        <Field
-          label="Pack house"
-          isRequired
-          hint="Pack houses are clients. Add one under Clients first."
-        >
-          <Select
-            value={clientId}
-            placeholder="Choose the pack house"
-            onChange={(event) => setClientId(event.target.value)}
-            options={clients.map((client) => ({ value: client.id, label: client.name }))}
-          />
-        </Field>
+        <div className="rsk-row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+          <Field label="Product" isRequired>
+            <Input value={product} onChange={(event) => setProduct(event.target.value)} />
+          </Field>
+          <Field
+            label="For client"
+            hint="Optional. Choose one to turn the accepted stems into their order and to prepare a report for them."
+          >
+            <Select
+              value={clientId}
+              placeholder="No client"
+              onChange={(event) => setClientId(event.target.value)}
+              options={[
+                { value: '', label: 'No client' },
+                ...clients.map((client) => ({ value: client.id, label: client.name })),
+              ]}
+            />
+          </Field>
+        </div>
 
         <div className="rsk-row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
           <Field label="Delivery date" isRequired>
@@ -166,7 +176,7 @@ export function DeliveryForm({ clients, products, today, onClose, onSubmit }: Pr
           Add variety
         </Button>
 
-        <Field label="Notes">
+        <Field label="Other remarks">
           <Input value={notes} onChange={(event) => setNotes(event.target.value)} />
         </Field>
       </div>

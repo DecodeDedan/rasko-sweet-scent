@@ -509,6 +509,9 @@ export const TABLES: readonly TableSpec[] = [
       c('order_id', 'uuid'),
       c('wastage_recorded_at', 'ts'),
       c('notes', 'text'),
+      // Migration 20261201000100: the owner's intake sheet.
+      c('duty_clerk', 'text'),
+      c('product', 'text'),
       ...MUTABLE_BASE,
     ],
   },

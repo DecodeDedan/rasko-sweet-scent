@@ -136,16 +136,22 @@ is a business question, not a technical one.
 Requested by the owner outside the PRD. None of it changes an existing
 requirement; each needs a PRD entry once signed off.
 
-**Pack house** (`features/packhouse`, migration `20261124000300`). Modelled on
-the buyer's "Outgrower product quality check & receipt confirmation" sheet
-(Kabuku pack house, week 46). A delivery records the delivery note and gate
-pass; its intake records GRN, arrival temperature, QC officer, pack house
-manager and, per variety and stem length, stems received, rejected at primary
-and secondary QC, and the sheet's reason codes 1–47. Accepted and short are
-derived. "Raise order and book wastage" creates a draft order for the accepted
-stems at catalogue prices (so stock and invoicing use the existing pipeline)
-and books rejected and short stems as wastage, each exactly once. The quality
-tab reports acceptance by variety and the most frequent reason codes.
+**Pack house** (`features/packhouse`, migrations `20261124000300` and
+`20261201000100`). **The pack house is the owner's record** (owner, 2026-12-01):
+the farm's own intake and QC, where stems are counted in, checked at a primary
+and a secondary pass and packed. Laid out like the "Outgrower product quality
+check & receipt confirmation" sheet (week 46 sample). An intake records product,
+delivery note and gate pass, and optionally the client the work was for; its QC
+counts record GRN, arrival temperature, duty clerk, QA/QC confirmation, pack
+house manager and, per variety and stem length, stems received, rejected at
+primary and secondary QC, and the sheet's reason codes 1–47. Accepted and short
+are derived. Booking to stock writes rejected and short stems as wastage and,
+only when there is a client, a draft order for the accepted stems at catalogue
+prices, each exactly once. **The pack house report** is an A4 copy of the sheet
+issued by Rasko, "Prepared for" the client; only the owner can open it, so a
+client sees one only when the owner prints or saves it for them ("Pack house
+report - <client> - <date>.pdf"). The quality tab reports acceptance by variety
+and the most frequent reason codes.
 
 **Ledger** (`features/ledger`, migration `20261124000200`). Money accounts
 (cash, M-Pesa, bank; one default per kind and currency), categories, and
@@ -167,14 +173,15 @@ Kenyan. Staff, supplier and company phones keep the Kenyan rule.
 
 **Decisions for sign-off**
 
-| Decision                                                             | Why                                                                    | Reversible from              |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------- |
-| Pack houses are ordinary clients                                     | They are who is invoiced; a second party table would duplicate clients | —                            |
-| Rejection codes are the 1–47 list on the supplied sheet              | The intake report quotes the number                                    | `packhouse/types.ts`         |
-| Accepted stems are priced at the catalogue price in KES              | Buyer prices vary; the draft order is edited before confirming         | The draft order              |
-| Payments land in the default account for their method                | Payments carry a method, not an account                                | Ledger → Accounts            |
-| Seeded accounts: Cash on hand, M-Pesa, Bank (KES), and 22 categories | Payments need a home from day one                                      | Ledger → Accounts/Categories |
-| Manager records ledger entries; owner and accountant correct them    | Petty cash is spent on the farm; corrections are a finance job         | RLS, `ledger/types.ts`       |
+| Decision                                                             | Why                                                                           | Reversible from              |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------- |
+| A pack house intake names a client only optionally                   | The pack house is the owner's; a client gets only the report the owner shares | `DeliveryForm` (For client)  |
+| Only the owner prints or saves the pack house report                 | The owner decides what leaves the farm                                        | `canSharePackhouseReport`    |
+| Rejection codes are the 1–47 list on the supplied sheet              | The intake report quotes the number                                           | `packhouse/types.ts`         |
+| Accepted stems are priced at the catalogue price in KES              | Buyer prices vary; the draft order is edited before confirming                | The draft order              |
+| Payments land in the default account for their method                | Payments carry a method, not an account                                       | Ledger → Accounts            |
+| Seeded accounts: Cash on hand, M-Pesa, Bank (KES), and 22 categories | Payments need a home from day one                                             | Ledger → Accounts/Categories |
+| Manager records ledger entries; owner and accountant correct them    | Petty cash is spent on the farm; corrections are a finance job                | RLS, `ledger/types.ts`       |
 
 **Fixed on the way.** `Repository.updateWithinTransaction` merged the stored
 (encoded) row with the patch and re-encoded it, so a quantity not in the patch

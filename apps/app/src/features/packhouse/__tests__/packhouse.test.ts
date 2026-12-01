@@ -5,7 +5,8 @@ import { migrateLocalSchema } from '../../../data/sqlite/schema.js'
 import type { SqlDatabase } from '../../../data/sqlite/types.js'
 import { OrdersRepository } from '../../orders/ordersRepository.js'
 import { PackhouseRepository, PackhouseRuleError, derivedId } from '../packhouseRepository.js'
-import { isoWeek } from '../types.js'
+import { packhouseReportFileName, reportRows } from '../PackhouseReport.js'
+import { canSharePackhouseReport, isoWeek } from '../types.js'
 
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const TS = '2026-11-01T00:00:00.000Z'
@@ -47,6 +48,7 @@ describe('pack house', () => {
     await repo.create({
       id: DELIVERY,
       clientId: CLIENT,
+      product: 'Eucalyptus',
       deliveryDate: '2026-11-14',
       deliveryNoteNumber: 'DN-290',
       gatepassNumber: '290',
@@ -67,6 +69,7 @@ describe('pack house', () => {
   it('derives accepted and short from the intake report', async () => {
     await repo.recordIntake(DELIVERY, {
       grnNumber: 'GRN-77',
+      dutyClerk: null,
       arrivalTempC: 6.5,
       qcOfficer: 'Juma',
       packhouseManager: 'Nelius',
@@ -116,6 +119,7 @@ describe('pack house', () => {
     }
     const report = (line1: object) => ({
       grnNumber: null,
+      dutyClerk: null,
       arrivalTempC: null,
       qcOfficer: null,
       packhouseManager: null,
@@ -149,6 +153,7 @@ describe('pack house', () => {
     await expect(repo.settle(DELIVERY, orders)).rejects.toBeInstanceOf(PackhouseRuleError)
     await repo.recordIntake(DELIVERY, {
       grnNumber: null,
+      dutyClerk: null,
       arrivalTempC: null,
       qcOfficer: null,
       packhouseManager: null,
@@ -191,6 +196,7 @@ describe('pack house', () => {
     await expect(
       repo.recordIntake(DELIVERY, {
         grnNumber: null,
+        dutyClerk: null,
         arrivalTempC: null,
         qcOfficer: null,
         packhouseManager: null,
@@ -202,6 +208,7 @@ describe('pack house', () => {
   it('finds the order an interrupted settle already wrote instead of raising a second', async () => {
     await repo.recordIntake(DELIVERY, {
       grnNumber: null,
+      dutyClerk: null,
       arrivalTempC: null,
       qcOfficer: null,
       packhouseManager: null,
@@ -246,5 +253,133 @@ describe('pack house', () => {
     const accountant = new PackhouseRepository(db, 'accountant', { userId: OWNER })
     expect(await accountant.list()).toHaveLength(1)
     await expect(accountant.cancel(DELIVERY)).rejects.toThrow(/owner or manager/)
+  })
+
+  it('keeps an intake with no client as the owner record, and books only its wastage', async () => {
+    const OWN = 'd0000000-0000-4000-8000-000000000002'
+    await repo.create({
+      id: OWN,
+      clientId: null,
+      product: '  ',
+      deliveryDate: '2026-11-15',
+      deliveryNoteNumber: null,
+      gatepassNumber: '291',
+      notes: 'Cold room at 4 °C',
+      lines: [{ id: 'own1', productId: BABY_BLUE, stemLengthCm: 55, quantitySent: 500 }],
+    })
+    await repo.recordIntake(OWN, {
+      grnNumber: null,
+      dutyClerk: 'Wanjiru',
+      arrivalTempC: null,
+      qcOfficer: 'Juma',
+      packhouseManager: 'Nelius',
+      lines: [
+        {
+          id: 'own1',
+          quantityReceived: 490,
+          rejectedPrimary: 20,
+          rejectedSecondary: 0,
+          rejectionCodes: [3],
+        },
+      ],
+    })
+
+    const detail = await repo.detail(OWN)
+    expect(detail).toMatchObject({
+      client_id: null,
+      client_name: null,
+      product: 'Eucalyptus',
+      duty_clerk: 'Wanjiru',
+      accepted: 470,
+    })
+
+    const result = await repo.settle(OWN, orders)
+    expect(result).toEqual({ orderId: null, wastageLines: 2 })
+    const [made] = await db.select<{ n: number }>('SELECT COUNT(*) AS n FROM orders')
+    expect(made?.n).toBe(0)
+    // 20 rejected and 10 short leave stock; the 470 accepted stay to be sold.
+    const [stock] = await db.select<{ q: number }>(
+      `SELECT SUM(quantity) AS q FROM stock_movements WHERE product_id = ?`,
+      [BABY_BLUE],
+    )
+    expect(stock?.q).toBe(-30_000)
+  })
+
+  it('refuses a product name longer than the sheet holds', async () => {
+    await expect(
+      repo.create({
+        id: 'd0000000-0000-4000-8000-000000000003',
+        clientId: null,
+        product: 'x'.repeat(61),
+        deliveryDate: '2026-11-15',
+        deliveryNoteNumber: null,
+        gatepassNumber: null,
+        notes: null,
+        lines: [{ id: 'x1', productId: BABY_BLUE, stemLengthCm: null, quantitySent: 1 }],
+      }),
+    ).rejects.toThrow(/60 characters/)
+  })
+})
+
+describe('pack house report', () => {
+  it('adds up the sheet as printed and names the file after the client and date', async () => {
+    const db = await seeded()
+    const repo = new PackhouseRepository(db, 'owner', { userId: OWNER })
+    await repo.create({
+      id: DELIVERY,
+      clientId: CLIENT,
+      product: 'Eucalyptus',
+      deliveryDate: '2026-11-14',
+      deliveryNoteNumber: null,
+      gatepassNumber: '290',
+      notes: null,
+      lines: [
+        { id: 'l1', productId: BABY_BLUE, stemLengthCm: 55, quantitySent: 11_350 },
+        { id: 'l2', productId: SILVER_DOLLAR, stemLengthCm: 55, quantitySent: 1_700 },
+      ],
+    })
+    const unread = await repo.detail(DELIVERY)
+    // Before the QC counts only the delivery-note column has figures.
+    expect(reportRows(unread!).rows[0]).toMatchObject({ sent: 11_350, received: null })
+
+    const clean = (id: string, received: number) => ({
+      id,
+      quantityReceived: received,
+      rejectedPrimary: 0,
+      rejectedSecondary: 0,
+      rejectionCodes: [],
+    })
+    await repo.recordIntake(DELIVERY, {
+      grnNumber: null,
+      dutyClerk: null,
+      arrivalTempC: null,
+      qcOfficer: 'Juma',
+      packhouseManager: 'Nelius',
+      lines: [clean('l1', 11_350), clean('l2', 1_700)],
+    })
+    const delivery = (await repo.detail(DELIVERY))!
+
+    // The week-46 sheet: 13,050 in, none rejected, 13,050 accepted.
+    expect(reportRows(delivery).totals).toEqual({
+      sent: 13_050,
+      received: 13_050,
+      primary: 0,
+      secondary: 0,
+      rejected: 0,
+      accepted: 13_050,
+    })
+    expect(packhouseReportFileName(delivery)).toBe(
+      'Pack house report - Kabuku Packhouse - 2026-11-14.pdf',
+    )
+    expect(packhouseReportFileName({ ...delivery, client_name: null })).toBe(
+      'Pack house report - Eucalyptus - 2026-11-14.pdf',
+    )
+  })
+
+  it('is shared by the owner only', () => {
+    expect(canSharePackhouseReport('owner')).toBe(true)
+    for (const role of ['manager', 'accountant', 'sales'] as const) {
+      expect(canSharePackhouseReport(role)).toBe(false)
+    }
   })
 })

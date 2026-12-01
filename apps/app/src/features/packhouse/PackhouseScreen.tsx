@@ -1,6 +1,6 @@
 'use client'
 
-import { ClipboardCheck, DatabaseZap, Download, Plus, Warehouse } from 'lucide-react'
+import { ClipboardCheck, DatabaseZap, Download, FileText, Plus, Warehouse } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import {
   Button,
@@ -27,10 +27,18 @@ import type { ScreenProps } from '../../screens/common.js'
 import { downloadCsv } from '../../shell/download.js'
 import { toCsv } from '../dashboard/dashboardRepository.js'
 import { currentMonthRange } from '../ledger/useLedger.js'
+import { useCompanySettings } from '../invoices/useInvoices.js'
 import { useOrdersRepository } from '../orders/useOrders.js'
 import { DeliveryForm } from './DeliveryForm.js'
 import { IntakeForm } from './IntakeForm.js'
-import { DELIVERY_STATUS_LABEL, canWritePackhouse, lineOutcome, rejectionLabel } from './types.js'
+import { PackhouseReport } from './PackhouseReport.js'
+import {
+  DELIVERY_STATUS_LABEL,
+  canSharePackhouseReport,
+  canWritePackhouse,
+  lineOutcome,
+  rejectionLabel,
+} from './types.js'
 import type {
   DeliveryDetail,
   DeliveryStatus,
@@ -44,12 +52,12 @@ import './packhouse.css'
 type View = 'deliveries' | 'quality'
 
 const TABS: ReadonlyArray<{ id: View; label: string }> = [
-  { id: 'deliveries', label: 'Deliveries' },
+  { id: 'deliveries', label: 'Intakes' },
   { id: 'quality', label: 'Quality report' },
 ]
 
 const STATUS_FILTERS: ReadonlyArray<{ value: DeliveryStatus | 'all'; label: string }> = [
-  { value: 'all', label: 'All deliveries' },
+  { value: 'all', label: 'All intakes' },
   { value: 'dispatched', label: 'Awaiting intake' },
   { value: 'received', label: 'Intake recorded' },
   { value: 'cancelled', label: 'Cancelled' },
@@ -67,13 +75,15 @@ function statusChip(delivery: DeliverySummary) {
   if (delivery.status === 'cancelled') return <StatusChip tone="neutral">Cancelled</StatusChip>
   if (delivery.status === 'dispatched')
     return <StatusChip tone="warning">Awaiting intake</StatusChip>
-  if (delivery.order_id) return <StatusChip tone="success">Settled</StatusChip>
-  return <StatusChip tone="warning">Ready to settle</StatusChip>
+  if (delivery.order_id || delivery.wastage_recorded_at)
+    return <StatusChip tone="success">Booked to stock</StatusChip>
+  return <StatusChip tone="warning">Ready to book</StatusChip>
 }
 
 export function PackhouseScreen({ role, scope }: ScreenProps) {
   const repo = usePackhouseRepository()
   const orders = useOrdersRepository()
+  const company = useCompanySettings()
   const { showToast } = useToast()
 
   const [view, setView] = useState<View>('deliveries')
@@ -95,6 +105,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
   const [selected, setSelected] = useState<DeliveryDetail | null>(null)
   const [intakeFor, setIntakeFor] = useState<DeliveryDetail | null>(null)
   const [isSettling, setIsSettling] = useState(false)
+  const [reportFor, setReportFor] = useState<DeliveryDetail | null>(null)
 
   const load = useCallback(async () => {
     if (!repo) {
@@ -112,7 +123,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
       setQuality(nextQuality)
       setReasons(nextReasons)
     } catch (cause) {
-      setError(message(cause, 'Could not read pack house deliveries.'))
+      setError(message(cause, 'Could not read the pack house record.'))
     } finally {
       setIsLoading(false)
     }
@@ -143,7 +154,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
           <EmptyState
             icon={<DatabaseZap size={20} aria-hidden="true" />}
             title="Local storage is not available here"
-            description="Pack house deliveries are held on the device. Run the installed application to see them."
+            description="The pack house record is held on the device. Run the installed application to see it."
           />
         </Card>
       </div>
@@ -152,6 +163,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
 
   const packhouse = repo
   const canWrite = canWritePackhouse(role)
+  const canShare = canSharePackhouseReport(role)
   const today = currentMonthRange().to
 
   async function open(id: string): Promise<DeliveryDetail | null> {
@@ -160,7 +172,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
     } catch (cause) {
       showToast({
         tone: 'danger',
-        title: 'Could not open the delivery',
+        title: 'Could not open the intake',
         description: message(cause, ''),
       })
       return null
@@ -179,7 +191,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
       const result = await packhouse.settle(delivery.id, orders)
       showToast({
         tone: 'success',
-        title: 'Delivery settled',
+        title: 'Booked to stock',
         description: `${result.orderId ? 'An order for the accepted stems is in Orders as a draft. ' : ''}${
           result.wastageLines > 0 ? 'Rejected and short stems were booked as wastage.' : ''
         }`,
@@ -188,7 +200,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
     } catch (cause) {
       showToast({
         tone: 'danger',
-        title: 'Could not settle the delivery',
+        title: 'Could not book the intake to stock',
         description: message(cause, ''),
       })
     } finally {
@@ -197,15 +209,15 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
   }
 
   async function cancel(delivery: DeliveryDetail) {
-    if (!window.confirm('Cancel this delivery? It stays on record as cancelled.')) return
+    if (!window.confirm('Cancel this intake? It stays on record as cancelled.')) return
     try {
       await packhouse.cancel(delivery.id)
-      showToast({ tone: 'success', title: 'Delivery cancelled' })
+      showToast({ tone: 'success', title: 'Intake cancelled' })
       await refreshSelected(delivery.id)
     } catch (cause) {
       showToast({
         tone: 'danger',
-        title: 'Could not cancel the delivery',
+        title: 'Could not cancel the intake',
         description: message(cause, ''),
       })
     }
@@ -252,7 +264,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
     <div className="rsk-stack">
       <PageHeader
         title="Pack house"
-        description="Deliveries to buyers' pack houses and their intake QC. Only accepted stems are invoiced."
+        description="The farm's pack house: stems counted in, checked at two QC passes and packed. A client sees a report only when the owner prepares one."
         meta={<ScopeBadge scope={scope} />}
         actions={
           canWrite ? (
@@ -260,9 +272,9 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
               variant="primary"
               leadingIcon={<Plus size={15} aria-hidden="true" />}
               onClick={() => setIsCreating(true)}
-              disabled={options.clients.length === 0 || options.products.length === 0}
+              disabled={options.products.length === 0}
             >
-              Record delivery
+              Record intake
             </Button>
           ) : null
         }
@@ -288,7 +300,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
               <Input
                 type="search"
                 value={search}
-                placeholder="Pack house, delivery note, gate pass or GRN"
+                placeholder="Client, delivery note, gate pass or GRN"
                 onChange={(event) => setSearch(event.target.value)}
               />
             </Field>
@@ -308,19 +320,19 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
             <Table
               rows={deliveries}
               getRowKey={(delivery) => delivery.id}
-              caption="Pack house deliveries"
+              caption="Pack house intakes"
               onRowSelect={(delivery) => void open(delivery.id).then(setSelected)}
               empty={
                 <EmptyState
                   icon={<Warehouse size={20} aria-hidden="true" />}
-                  title={isLoading ? 'Reading deliveries' : 'No pack house deliveries yet'}
-                  description="Record a delivery when stems leave for a pack house, then key in its intake report when it comes back."
+                  title={isLoading ? 'Reading the pack house record' : 'No pack house intakes yet'}
+                  description="Record an intake when stems come into the pack house, then key in the QC counts."
                 />
               }
               columns={[
                 { key: 'week', header: 'Week', isNumeric: true, render: (d) => d.week },
                 { key: 'date', header: 'Date', render: (d) => formatDate(d.delivery_date) },
-                { key: 'packhouse', header: 'Pack house', render: (d) => d.client_name },
+                { key: 'client', header: 'For client', render: (d) => d.client_name ?? '—' },
                 {
                   key: 'note',
                   header: 'Delivery note',
@@ -484,29 +496,45 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
         <Drawer
           isOpen
           onClose={() => setSelected(null)}
-          title={`${selected.client_name}, week ${selected.week}`}
+          title={`${selected.client_name ?? selected.product}, week ${selected.week}`}
           description={`${formatDate(selected.delivery_date)} · ${DELIVERY_STATUS_LABEL[selected.status]}`}
           footer={
-            canWrite && selected.status !== 'cancelled' ? (
+            (canWrite || canShare) && selected.status !== 'cancelled' ? (
               <>
-                {!selected.order_id && !selected.wastage_recorded_at ? (
+                {canShare ? (
+                  <Button
+                    variant="secondary"
+                    leadingIcon={<FileText size={15} aria-hidden="true" />}
+                    onClick={() => {
+                      // A document must close the drawer that opened it (top layer).
+                      setReportFor(selected)
+                      setSelected(null)
+                    }}
+                  >
+                    Pack house report
+                  </Button>
+                ) : null}
+                {canWrite && !selected.order_id && !selected.wastage_recorded_at ? (
                   <Button variant="ghost" onClick={() => void cancel(selected)}>
-                    Cancel delivery
+                    Cancel intake
                   </Button>
                 ) : null}
-                {!selected.order_id && !selected.wastage_recorded_at ? (
+                {canWrite && !selected.order_id && !selected.wastage_recorded_at ? (
                   <Button variant="secondary" onClick={() => setIntakeFor(selected)}>
-                    {selected.status === 'received' ? 'Correct intake' : 'Record intake'}
+                    {selected.status === 'received' ? 'Correct QC counts' : 'Record QC counts'}
                   </Button>
                 ) : null}
-                {selected.status === 'received' &&
-                (!selected.order_id || !selected.wastage_recorded_at) ? (
+                {/* Also offered when a client's order is missing after the wastage
+                    was booked: settling again writes only the missing half. */}
+                {canWrite &&
+                selected.status === 'received' &&
+                (!selected.wastage_recorded_at || (selected.client_id && !selected.order_id)) ? (
                   <Button
                     variant="primary"
                     isLoading={isSettling}
                     onClick={() => void settle(selected)}
                   >
-                    Raise order and book wastage
+                    {selected.client_id ? 'Raise order and book wastage' : 'Book wastage'}
                   </Button>
                 ) : null}
               </>
@@ -529,7 +557,13 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
                 </dd>
               </div>
               <div>
-                <dt className="rsk-metric__label">QC officer · pack house manager</dt>
+                <dt className="rsk-metric__label">Product · duty clerk</dt>
+                <dd>
+                  {selected.product} · {selected.duty_clerk ?? '—'}
+                </dd>
+              </div>
+              <div>
+                <dt className="rsk-metric__label">QA/QC confirmed by · pack house manager</dt>
                 <dd>
                   {selected.qc_officer ?? '—'} · {selected.packhouse_manager ?? '—'}
                 </dd>
@@ -596,11 +630,11 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
           onSubmit={async (values) => {
             try {
               await packhouse.create({ ...values, id: newId() })
-              showToast({ tone: 'success', title: 'Delivery recorded' })
+              showToast({ tone: 'success', title: 'Intake recorded' })
               await load()
               return {}
             } catch (cause) {
-              return { error: message(cause, 'Could not record the delivery.') }
+              return { error: message(cause, 'Could not record the intake.') }
             }
           }}
         />
@@ -613,13 +647,21 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
           onSubmit={async (report) => {
             try {
               await packhouse.recordIntake(intakeFor.id, report)
-              showToast({ tone: 'success', title: 'Intake recorded' })
+              showToast({ tone: 'success', title: 'QC counts recorded' })
               await refreshSelected(intakeFor.id)
               return {}
             } catch (cause) {
-              return { error: message(cause, 'Could not record the intake.') }
+              return { error: message(cause, 'Could not record the QC counts.') }
             }
           }}
+        />
+      ) : null}
+
+      {reportFor ? (
+        <PackhouseReport
+          delivery={reportFor}
+          company={company}
+          onClose={() => setReportFor(null)}
         />
       ) : null}
     </div>

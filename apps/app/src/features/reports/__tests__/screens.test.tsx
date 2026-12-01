@@ -90,15 +90,33 @@ describe('the money and pack house screens', () => {
     expect(screen.getByRole('button', { name: 'Record money in or out' })).toBeEnabled()
   })
 
-  it('lists a delivery awaiting intake', async () => {
+  it('lists an intake awaiting QC and lets the owner open its report', async () => {
+    const user = userEvent.setup()
     render(
       <Signed db={db}>
         <PackhouseScreen role="owner" scope="Full" />
       </Signed>,
     )
-    const table = await screen.findByRole('table', { name: 'Pack house deliveries' })
+    const table = await screen.findByRole('table', { name: 'Pack house intakes' })
     expect(await within(table).findByText('DN-290')).toBeInTheDocument()
     expect(within(table).getByText('Awaiting intake')).toBeInTheDocument()
+
+    await user.click(within(table).getByText('DN-290'))
+    await user.click(await screen.findByRole('button', { name: 'Pack house report' }))
+    expect(await screen.findByRole('heading', { name: 'Pack house report' })).toBeInTheDocument()
+  })
+
+  it('never offers a manager the report to share', async () => {
+    const user = userEvent.setup()
+    render(
+      <Signed db={db}>
+        <PackhouseScreen role="manager" scope="Full" />
+      </Signed>,
+    )
+    const table = await screen.findByRole('table', { name: 'Pack house intakes' })
+    await user.click(await within(table).findByText('DN-290'))
+    await screen.findByRole('button', { name: 'Record QC counts' })
+    expect(screen.queryByRole('button', { name: 'Pack house report' })).toBeNull()
   })
 
   it('builds a client statement on choosing the client', async () => {

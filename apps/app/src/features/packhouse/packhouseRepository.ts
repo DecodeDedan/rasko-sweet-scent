@@ -24,11 +24,19 @@ import type {
 } from './types.js'
 
 /**
- * Pack house deliveries and their intake QC (migration 20261124000300).
+ * The owner's pack house record: intake and QC of the farm's stems
+ * (migrations 20261124000300 and 20261201000100).
+ *
+ * ## The record is the owner's
+ *
+ * A client is optional (the work it was for) and never sees the record, only
+ * a report the owner chooses to share (`PackhouseReport.tsx`). Without a
+ * client, settling books the wastage and leaves the accepted stems in stock;
+ * with one, it also raises the order for them.
  *
  * ## What the device decides and what it derives
  *
- * The device stores what the pack house reported: sent, received and the two
+ * The device stores what was counted: sent, received and the two
  * rejection counts per line. Accepted and short are computed on read
  * (`lineOutcome`), so a corrected count can never leave a stale total behind.
  *
@@ -52,6 +60,9 @@ export class PackhouseRuleError extends Error {
 /** Quantities are stored as thousandths (architecture.md §9.1). */
 const SCALE = 1000
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+/** The farm grows eucalyptus; the column default on the server says the same. */
+export const DEFAULT_PRODUCT = 'Eucalyptus'
+const MAX_PRODUCT = 60
 
 /** The collaborator that writes orders; OrdersRepository satisfies it. */
 export interface OrderWriter {
@@ -78,7 +89,7 @@ export async function derivedId(seed: string): Promise<string> {
 
 const SUMMARY_SELECT = `
   SELECT d.*,
-         COALESCE(c.name, 'Unknown client') AS client_name,
+         c.name                              AS client_name,
          o.order_number                      AS order_number,
          COALESCE(t.sent, 0)                 AS sent_raw,
          COALESCE(t.received, 0)             AS received_raw,
@@ -117,10 +128,13 @@ function toSummary(row: Record<string, unknown>): DeliverySummary {
   const temp = row['arrival_temp_c']
   return {
     id: String(row['id']),
-    client_id: String(row['client_id']),
-    client_name: String(row['client_name']),
+    client_id: (row['client_id'] as string | null) ?? null,
+    // A client that is not on this device (or was removed) still shows as one.
+    client_name: row['client_id'] ? String(row['client_name'] ?? 'Unknown client') : null,
     delivery_date: String(row['delivery_date']),
     week: isoWeek(String(row['delivery_date'])),
+    product: String(row['product'] ?? DEFAULT_PRODUCT),
+    duty_clerk: (row['duty_clerk'] as string | null) ?? null,
     delivery_note_number: (row['delivery_note_number'] as string | null) ?? null,
     gatepass_number: (row['gatepass_number'] as string | null) ?? null,
     grn_number: (row['grn_number'] as string | null) ?? null,
@@ -253,7 +267,10 @@ export class PackhouseRepository {
 
   async create(input: NewDelivery): Promise<void> {
     this.requireWrite()
-    if (!input.clientId) throw new PackhouseRuleError('Choose the pack house.')
+    const product = input.product.trim() || DEFAULT_PRODUCT
+    if (product.length > MAX_PRODUCT) {
+      throw new PackhouseRuleError(`Keep the product name to ${MAX_PRODUCT} characters.`)
+    }
     if (!ISO_DATE.test(input.deliveryDate)) throw new PackhouseRuleError('Enter the delivery date.')
     if (input.lines.length === 0) throw new PackhouseRuleError('Add at least one variety.')
     for (const line of input.lines) {
@@ -272,7 +289,8 @@ export class PackhouseRepository {
     await this.db.transaction(async (tx) => {
       await this.deliveries.insertWithinTransaction(tx, {
         id: input.id,
-        client_id: input.clientId,
+        client_id: input.clientId || null,
+        product,
         delivery_date: input.deliveryDate,
         delivery_note_number: input.deliveryNoteNumber?.trim() || null,
         gatepass_number: input.gatepassNumber?.trim() || null,
@@ -358,6 +376,7 @@ export class PackhouseRepository {
       }
       await this.deliveries.updateWithinTransaction(tx, id, {
         grn_number: report.grnNumber?.trim() || null,
+        duty_clerk: report.dutyClerk?.trim() || null,
         arrival_temp_c: report.arrivalTempC,
         qc_officer: report.qcOfficer?.trim() || null,
         packhouse_manager: report.packhouseManager?.trim() || null,
@@ -405,8 +424,11 @@ export class PackhouseRepository {
     const reference =
       delivery.delivery_note_number ?? delivery.gatepass_number ?? delivery.id.slice(0, 8)
 
+    // An order needs a buyer. Without a client the intake still books its
+    // wastage; the accepted stems stay in stock until they are sold.
     let orderId = delivery.order_id
-    if (!orderId) {
+    if (!orderId && delivery.client_id) {
+      const clientId = delivery.client_id
       const accepted = delivery.lines.filter((line) => lineOutcome(line).accepted > 0)
       const derivedOrderId = await derivedId(`packhouse-order:${delivery.id}`)
       if (accepted.length > 0 && (await orders.findSummary(derivedOrderId))) {
@@ -419,7 +441,7 @@ export class PackhouseRepository {
         )
         const created = await orders.create({
           id: derivedOrderId,
-          clientId: delivery.client_id,
+          clientId,
           isWalkIn: false,
           orderType: 'standard',
           deliveryAt: `${delivery.delivery_date}T06:00:00.000Z`,

@@ -46,3 +46,82 @@
   font-size: var(--rasko-text-13);
   color: var(--rasko-text-secondary);
 }
+
+/* ---------------------------------------------------------------------------
+ * The pack house report (PackhouseReport.tsx): the intake sheet, A4.
+ * Rides on the shared .doc-* rules in shell.css; only its own layout is here.
+ * ------------------------------------------------------------------------ */
+
+.packhouse-report__facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--rasko-space-2) var(--rasko-space-4);
+  margin: 0 0 var(--rasko-space-4);
+}
+
+.packhouse-report__facts dd {
+  margin: 0;
+  color: var(--rasko-text);
+}
+
+/*
+ * Nine columns on A4. Fixed layout so the page, not the content, sets the
+ * widths; headings wrap (.rsk-numeric forbids it for figures, rightly, but
+ * would also keep "Quantity as per delivery note" on one line off the page).
+ */
+.packhouse-report__table {
+  table-layout: fixed;
+}
+
+.packhouse-report__table th,
+.packhouse-report__table td {
+  padding: var(--rasko-space-2) var(--rasko-space-1);
+  font-size: var(--rasko-text-12);
+  overflow-wrap: anywhere;
+}
+
+.packhouse-report__table th,
+.packhouse-report__table th.rsk-numeric {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.packhouse-report__table th:nth-child(1) {
+  width: 15%;
+}
+
+.packhouse-report__table th:nth-child(2) {
+  width: 7%;
+}
+
+.packhouse-report__table th:nth-child(n + 3):nth-child(-n + 8) {
+  width: 10.5%;
+}
+
+.packhouse-report__table th:nth-child(9) {
+  width: 15%;
+}
+
+.packhouse-report > section:not(.doc-parties) {
+  margin-top: var(--rasko-space-4);
+}
+
+.packhouse-report__legend {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 var(--rasko-space-4);
+}
+
+.packhouse-report__codes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--rasko-text-12);
+  color: var(--rasko-text-secondary);
+}
+
+.packhouse-report__codes .rsk-numeric {
+  display: inline-block;
+  min-width: 1.5rem;
+  color: var(--rasko-text);
+}

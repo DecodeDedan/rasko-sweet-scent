@@ -27,12 +27,13 @@ function parseCodes(input: string): number[] | null {
 }
 
 /**
- * The pack house's intake report, keyed in as printed: GRN, arrival
- * temperature, the QC people, then per line the count received, primary and
+ * The QC counts of an intake, as the sheet lays them out: GRN, arrival
+ * temperature, the people who filled and confirmed it, then per line the count received, primary and
  * secondary rejections and the reason codes.
  */
 export function IntakeForm({ delivery, onClose, onSubmit }: Props) {
   const [grn, setGrn] = useState(delivery.grn_number ?? '')
+  const [dutyClerk, setDutyClerk] = useState(delivery.duty_clerk ?? '')
   const [temp, setTemp] = useState(delivery.arrival_temp_c?.toString() ?? '')
   const [qcOfficer, setQcOfficer] = useState(delivery.qc_officer ?? '')
   const [manager, setManager] = useState(delivery.packhouse_manager ?? '')
@@ -74,6 +75,7 @@ export function IntakeForm({ delivery, onClose, onSubmit }: Props) {
     setIsSaving(true)
     const result = await onSubmit({
       grnNumber: grn || null,
+      dutyClerk: dutyClerk || null,
       arrivalTempC: temp.trim() ? Number(temp) : null,
       qcOfficer: qcOfficer || null,
       packhouseManager: manager || null,
@@ -89,8 +91,8 @@ export function IntakeForm({ delivery, onClose, onSubmit }: Props) {
       isOpen
       size="lg"
       onClose={onClose}
-      title="Record the pack house intake"
-      description={`${delivery.client_name}, week ${delivery.week}. Only accepted stems are invoiced.`}
+      title="Record the QC counts"
+      description={`${delivery.client_name ?? delivery.product}, week ${delivery.week}. Accepted is received less both QC rejections.`}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={isSaving}>
@@ -121,7 +123,10 @@ export function IntakeForm({ delivery, onClose, onSubmit }: Props) {
               onChange={(event) => setTemp(event.target.value)}
             />
           </Field>
-          <Field label="QC officer">
+          <Field label="Filled by duty clerk">
+            <Input value={dutyClerk} onChange={(event) => setDutyClerk(event.target.value)} />
+          </Field>
+          <Field label="QA/QC confirmed by">
             <Input value={qcOfficer} onChange={(event) => setQcOfficer(event.target.value)} />
           </Field>
           <Field label="Pack house manager">
