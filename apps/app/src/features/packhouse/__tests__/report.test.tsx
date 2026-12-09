@@ -55,8 +55,12 @@ describe('PackhouseReport', () => {
   it('prints the sheet: header, prepared for, every column, totals and the code legend', () => {
     render(<PackhouseReport delivery={DELIVERY} company={null} onClose={() => {}} />)
 
-    expect(screen.getByRole('heading', { name: 'Pack house report' })).toBeTruthy()
+    // Headed by the pack house; the default until Settings names it otherwise.
+    expect(screen.getByRole('heading', { name: 'Rasko Packhouse' })).toBeTruthy()
+    expect(screen.getByText(/^Pack house report/)).toBeTruthy()
     expect(screen.getByText('Week 46 · 14/11/2026')).toBeTruthy()
+    // Laid out across A4, so every column prints at full size.
+    expect(screen.getByRole('article').className).toContain('doc-page--landscape')
     expect(screen.getByText('Flower Season')).toBeTruthy()
     expect(screen.getByText('Wanjiru')).toBeTruthy()
     expect(screen.getByText('Stems cooled before packing.')).toBeTruthy()
@@ -82,5 +86,18 @@ describe('PackhouseReport', () => {
       />,
     )
     expect(screen.queryByText('Prepared for')).toBeNull()
+  })
+
+  it('takes the pack house name from the company settings', () => {
+    render(
+      <PackhouseReport
+        delivery={DELIVERY}
+        company={
+          { company_name: 'Rasko Sweet Scent', packhouse_name: 'Molo Grading Shed' } as never
+        }
+        onClose={() => {}}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Molo Grading Shed' })).toBeTruthy()
   })
 })

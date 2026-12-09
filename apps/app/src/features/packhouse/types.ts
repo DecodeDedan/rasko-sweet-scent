@@ -34,7 +34,9 @@ export const REJECTION_CODES: Readonly<Record<number, string>> = {
   18: 'Too tight',
   19: 'Chemical residue',
   20: 'Scorched leaves',
-  21: 'Thrips damage (secondary)',
+  // The sheet prints "Thrips damages" for 4 and 21 alike; short enough to
+  // keep the report's legend column on one line.
+  21: 'Thrips damage (2nd)',
   22: 'Mite damage',
   23: 'Below bud spec',
   24: 'Poor defoliation',

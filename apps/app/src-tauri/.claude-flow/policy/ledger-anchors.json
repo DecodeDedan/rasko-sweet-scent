@@ -36,6 +36,33 @@
       "ts": 1795550049120,
       "event": "append",
       "hash": "39152a0b35e4810f48ea06b893dcd81ab8fc44064cbdecba2a5b1a781034c910"
+    },
+    {
+      "seq": 4,
+      "length": 6,
+      "headHash": "sha256:4d937c69ad60271c1fd25b45d21582447e7517ec149914c9950a092333457fe8",
+      "prevAnchorHash": "39152a0b35e4810f48ea06b893dcd81ab8fc44064cbdecba2a5b1a781034c910",
+      "ts": 1796824028988,
+      "event": "append",
+      "hash": "f796733a43856613fa88a7c9eb14143f5d52fc2c70277e7a270f23de10f13a8a"
+    },
+    {
+      "seq": 5,
+      "length": 7,
+      "headHash": "sha256:ca611b33c27bebeb51922eb0ead6f5dbea435ac1f8b121326be3b7bfbe1ba83c",
+      "prevAnchorHash": "f796733a43856613fa88a7c9eb14143f5d52fc2c70277e7a270f23de10f13a8a",
+      "ts": 1796824033101,
+      "event": "append",
+      "hash": "1f074d0c31bc4c99179636e8446551956fd1f0ed3c39e9471629a8cbc7c6708c"
+    },
+    {
+      "seq": 6,
+      "length": 8,
+      "headHash": "sha256:c5f5b186c73f650f35f6ab9ded9ee03ef73b4a96423aa8406583ae5393f2adc9",
+      "prevAnchorHash": "1f074d0c31bc4c99179636e8446551956fd1f0ed3c39e9471629a8cbc7c6708c",
+      "ts": 1796824064545,
+      "event": "append",
+      "hash": "4429fe7f8523135dabd5fcc5305fce8980f25f62257be04f3cb2bcc49f40a6c7"
     }
   ]
 }

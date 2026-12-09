@@ -3,6 +3,7 @@
 import { formatDate, formatMoney, formatPhone } from '@rasko/ui'
 
 import { DocumentOverlay } from '../../shell/DocumentOverlay.js'
+import { DocumentMark, DocumentPage } from '../../shell/DocumentPage.js'
 import { pdfFileName } from '../../shell/print.js'
 import type { CompanySettings } from '../invoices/types.js'
 import type { Statement, StatementSet } from './statementRepository.js'
@@ -34,9 +35,10 @@ export function StatementDocument({
       onClose={onClose}
       fileName={pdfFileName(['Statement of account', client.name], `${set.from} to ${set.to}`)}
     >
-      <article className="doc-page">
+      <DocumentPage>
         <header className="doc-header">
           <div>
+            <DocumentMark />
             <p className="doc-company">{company?.company_name ?? 'Rasko Sweet Scent'}</p>
             {company?.address ? <p className="doc-meta">{company.address}</p> : null}
             {company?.phone ? <p className="doc-meta">{formatPhone(company.phone)}</p> : null}
@@ -178,7 +180,7 @@ export function StatementDocument({
             shown.
           </p>
         </footer>
-      </article>
+      </DocumentPage>
     </DocumentOverlay>
   )
 }

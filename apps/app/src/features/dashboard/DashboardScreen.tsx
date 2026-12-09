@@ -11,6 +11,7 @@ import {
   Select,
   StatusChip,
   Table,
+  formatDate,
   formatKes,
   formatMoney,
   formatQuantity,
@@ -18,6 +19,8 @@ import {
 } from '@rasko/ui'
 
 import { nairobiToday, pdfFileName, printPage } from '../../shell/print.js'
+import { BrandMark } from '../../shell/BrandMark.js'
+import { useCompanySettings } from '../invoices/useInvoices.js'
 
 import { useIdentity } from '../../auth/AuthProvider.js'
 import { useSync } from '../../data/sync/SyncProvider.js'
@@ -54,6 +57,7 @@ interface DashboardData {
 }
 
 export function DashboardScreen({ role, scope }: ScreenProps) {
+  const company = useCompanySettings()
   const { db } = useSync()
   const identity = useIdentity()
   const { showToast } = useToast()
@@ -162,6 +166,14 @@ export function DashboardScreen({ role, scope }: ScreenProps) {
 
   return (
     <div className="rsk-stack">
+      {/* The printed dashboard is a report: it carries the logo like every document. */}
+      <div className="rsk-print-only print-letterhead">
+        <BrandMark height={48} />
+        <div>
+          <p className="doc-company">{company?.company_name ?? 'Rasko Sweet Scent'}</p>
+          <p className="doc-meta">Dashboard summary · {formatDate(nairobiToday())}</p>
+        </div>
+      </div>
       <PageHeader
         title="Dashboard"
         description={

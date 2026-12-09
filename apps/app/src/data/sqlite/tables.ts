@@ -545,6 +545,8 @@ export const TABLES: readonly TableSpec[] = [
       c('is_vat_registered', 'bool'),
       c('mpesa_paybill', 'text'),
       c('mpesa_paybill_account', 'text'),
+      // Migration 20261209000100: heads the pack house report.
+      c('packhouse_name', 'text'),
       c('mpesa_till', 'text'),
       c('bank_details', 'json'),
       c('stock_deduction_point', 'text'),

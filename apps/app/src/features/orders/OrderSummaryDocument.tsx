@@ -3,6 +3,7 @@
 import { formatDate, formatDateTime, formatMoney, formatQuantity } from '@rasko/ui'
 
 import { DocumentOverlay } from '../../shell/DocumentOverlay.js'
+import { DocumentMark, DocumentPage } from '../../shell/DocumentPage.js'
 import { nairobiDay, nairobiToday, pdfFileName } from '../../shell/print.js'
 
 import { ORDER_STATUS_LABEL } from './statusPipeline.js'
@@ -40,9 +41,10 @@ export function OrderSummaryDocument({
         order.created_at ? nairobiDay(order.created_at) : nairobiToday(),
       )}
     >
-      <article className="doc-page">
+      <DocumentPage>
         <header className="doc-header">
           <div>
+            <DocumentMark />
             <p className="doc-company">{companyName}</p>
             <p className="doc-meta">Nakuru, Kenya</p>
           </div>
@@ -135,7 +137,7 @@ export function OrderSummaryDocument({
             This is an order summary, not a tax invoice. An invoice is issued separately.
           </p>
         </footer>
-      </article>
+      </DocumentPage>
     </DocumentOverlay>
   )
 }

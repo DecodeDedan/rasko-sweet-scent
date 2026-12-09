@@ -83,7 +83,10 @@ describe('printPage and savePdf', () => {
     invoke.mockResolvedValue(true)
 
     await printPage('Receipt - 2026-11-24.pdf')
-    expect(invoke).toHaveBeenCalledWith('print_page', { title: 'Receipt - 2026-11-24' })
+    expect(invoke).toHaveBeenCalledWith('print_page', {
+      title: 'Receipt - 2026-11-24',
+      landscape: false,
+    })
     expect(print).not.toHaveBeenCalled()
   })
 
@@ -100,8 +103,19 @@ describe('printPage and savePdf', () => {
     invoke.mockResolvedValue({ status: 'saved', path: '/Users/x/Invoice.pdf' })
 
     expect(await savePdf('Invoice.pdf')).toEqual({ status: 'saved', path: '/Users/x/Invoice.pdf' })
-    expect(invoke).toHaveBeenCalledWith('save_pdf', { fileName: 'Invoice.pdf' })
+    expect(invoke).toHaveBeenCalledWith('save_pdf', { fileName: 'Invoice.pdf', landscape: false })
     expect(print).not.toHaveBeenCalled()
+  })
+
+  it('asks the shell to turn the paper for a landscape document (macOS)', async () => {
+    isTauriRuntime.mockReturnValue(true)
+    invoke.mockResolvedValue({ status: 'saved', path: '/Users/x/Pack.pdf' })
+
+    await savePdf('Pack.pdf', { orientation: 'landscape' })
+    expect(invoke).toHaveBeenCalledWith('save_pdf', { fileName: 'Pack.pdf', landscape: true })
+    invoke.mockResolvedValue(true)
+    await printPage('Pack.pdf', { orientation: 'landscape' })
+    expect(invoke).toHaveBeenCalledWith('print_page', { title: 'Pack', landscape: true })
   })
 
   it('opens the named print dialog where it cannot (Windows, browser)', async () => {

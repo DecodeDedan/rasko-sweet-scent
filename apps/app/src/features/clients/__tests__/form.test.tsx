@@ -22,13 +22,65 @@ describe('ClientForm validation', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('rejects a phone number that is not a Kenyan mobile', async () => {
+  it('rejects a number that is not valid for the country chosen', async () => {
     const { onSubmit, user } = setup()
     await user.type(screen.getByLabelText(/^Name/), 'Test Client')
     await user.type(screen.getByLabelText('Phone'), '12345')
     await user.click(screen.getByRole('button', { name: 'Add client' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/kenyan mobile number/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not a valid phone number/i)
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('finds a country by search and reads the number in its format', async () => {
+    const { onSubmit, user } = setup()
+    await user.type(screen.getByLabelText(/^Name/), 'Kampala Florist')
+    await user.click(screen.getByRole('button', { name: /^Country: Kenya, \+254/ }))
+    await user.type(screen.getByRole('searchbox', { name: 'Search countries' }), 'ugan')
+    await user.click(screen.getByRole('option', { name: /Uganda/ }))
+
+    expect(screen.getByRole('button', { name: /^Country: Uganda, \+256/ })).toHaveFocus()
+    await user.type(screen.getByLabelText('Phone'), '0772 123456')
+    await user.click(screen.getByRole('button', { name: 'Add client' }))
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Kampala Florist', phone: '+256772123456' }),
+    )
+  })
+
+  it('picks a country with the keyboard, and finds it by dial code', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: /^Country: Kenya/ }))
+    await user.type(screen.getByRole('searchbox', { name: 'Search countries' }), '+31{Enter}')
+    expect(screen.getByRole('button', { name: /^Country: Netherlands, \+31/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Country: Netherlands/ }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('opens an existing number on its own country', () => {
+    render(
+      <ClientForm
+        isOpen
+        onClose={() => {}}
+        onSubmit={vi.fn(async () => ({}))}
+        client={
+          {
+            id: 'c1',
+            name: 'Aalsmeer Importer',
+            client_type: 'corporate',
+            phone: '+31201234567',
+            email: null,
+            kra_pin: null,
+            address: null,
+            credit_terms_days: 30,
+            notes: null,
+          } as never
+        }
+      />,
+    )
+    expect(screen.getByRole('button', { name: /^Country: Netherlands, \+31/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Phone')).toHaveValue('020 123 4567')
   })
 
   it('rejects a phone number typed into the email box', async () => {

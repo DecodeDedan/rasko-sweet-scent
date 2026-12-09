@@ -103,7 +103,7 @@ describe('the money and pack house screens', () => {
 
     await user.click(within(table).getByText('DN-290'))
     await user.click(await screen.findByRole('button', { name: 'Pack house report' }))
-    expect(await screen.findByRole('heading', { name: 'Pack house report' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Rasko Packhouse' })).toBeInTheDocument()
   })
 
   it('never offers a manager the report to share', async () => {

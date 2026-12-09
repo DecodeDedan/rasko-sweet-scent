@@ -556,3 +556,12 @@ and accountants see it (RLS `can_see_finance`). Decision for sign-off: a
 statement line matches a book line of the same amount within two days.
 Payout narratives now carry the company name; the sender name a recipient sees
 is the business name registered with IntaSend.
+
+### Client phones by country; pack house report landscape (2026-12-09)
+
+Client phone numbers are entered with their country: a searchable list with each
+country's flag and dial code (search by name, code or "+31"), then the number as it
+is written in that country, checked against that country's numbering rules and
+stored as +E.164. Kenya is the default. The pack house report is headed with the
+pack house's name ("Rasko Packhouse", changeable in Settings) and prints on landscape
+A4 so all nine columns read at full size.

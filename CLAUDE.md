@@ -418,9 +418,26 @@ photos`. Editing `content/photos.ts` directly is overwritten on the next run.
   project had none (removed outside the app), so no payroll could be prepared; they were
   restored through Settings with the NSSF year-4 limits (9,000 / 108,000 from
   2026-02-01).
-- **Client phones are any E.164 number; every other phone is Kenyan.**
-  `normalisePhone` in `@rasko/ui` reads `+`/`00` as international and anything
-  else as Kenyan national format.
+- **Client phones are chosen by country; every other phone is Kenyan.** The client
+  form's `PhoneField` (`features/clients`) is a searchable country list (SVG flag,
+  name, dial code; Kenya first) beside the number, which is read in that country's
+  format and stored as +E.164 by `toE164` (libphonenumber-js **max** metadata: `min`
+  checks length only). Flags are `country-flag-icons` files globbed with
+  `?url&no-inline` (`flags.ts`), so each is its own asset and none is emoji, which
+  the brand forbids and Windows cannot draw. Staff phones keep `normalisePhone`.
+- **Every document carries the logo** (owner, 2026-12-09). Wrap a new document's page in
+  `DocumentPage` (shell/DocumentPage.tsx: a faint monogram watermark, `position: fixed` in
+  print so it repeats on every sheet) and put `DocumentMark` first in its header's company
+  block. The invoice draws its own mark and watermark. The dashboard's printout has a
+  print-only letterhead. `shell/__tests__/documentLogo.test.tsx` fails if any component that
+  opens a `DocumentOverlay` has no logo. `.doc-page` sets `print-color-adjust: exact`, without
+  which WebKit drops backgrounds (the green header rule) from saved PDFs.
+- **The pack house report prints landscape and is headed by the pack house's name**
+  (`company_settings.packhouse_name`, default "Rasko Packhouse", set in Settings).
+  `DocumentOverlay orientation="landscape"` does two things: the page carries
+  `doc-page--landscape` (named `@page landscape`, which WebView2 honours), and macOS
+  printing is told to turn the paper (`print_page` / `save_pdf` take `landscape`;
+  `pdf.rs` sets it on a private copy of the print info, portrait otherwise).
 
 ## Source-of-truth rules
 

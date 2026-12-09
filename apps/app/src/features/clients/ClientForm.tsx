@@ -1,16 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, Field, Input, Modal, Select, normalisePhone } from '@rasko/ui'
+import { Button, Field, Input, Modal, Select } from '@rasko/ui'
+
+import { PhoneField } from './PhoneField.js'
+import type { PhoneValue } from './PhoneField.js'
+import { splitE164, toE164 } from './phone.js'
 
 import { CLIENT_TYPES, CLIENT_TYPE_LABEL } from './types.js'
 import type { Client, ClientType } from './types.js'
-
-/** FR-3.1, widened for buyers abroad: Kenyan national format or any +country number. */
-function isValidPhone(input: string): boolean {
-  if (!input.trim()) return true // optional
-  return normalisePhone(input) !== null
-}
 
 /**
  * Deliberately loose: something@something.something, no more.
@@ -49,7 +47,8 @@ export function ClientForm({ isOpen, onClose, client, onSubmit }: ClientFormProp
 
   const [name, setName] = useState(client?.name ?? '')
   const [type, setType] = useState<ClientType>(client?.client_type ?? 'individual')
-  const [phone, setPhone] = useState(client?.phone ?? '')
+  // FR-3.1, widened for buyers abroad: the client's country, then the number.
+  const [phone, setPhone] = useState<PhoneValue>(() => splitE164(client?.phone))
   const [email, setEmail] = useState(client?.email ?? '')
   const [kraPin, setKraPin] = useState(client?.kra_pin ?? '')
   const [address, setAddress] = useState(client?.address ?? '')
@@ -66,9 +65,10 @@ export function ClientForm({ isOpen, onClose, client, onSubmit }: ClientFormProp
       setError('Enter the client name.')
       return
     }
-    if (!isValidPhone(phone)) {
+    const storedPhone = phone.national.trim() ? toE164(phone.country, phone.national) : null
+    if (phone.national.trim() && !storedPhone) {
       setError(
-        'Enter a Kenyan mobile number, for example 0712 004 518, or an international number starting with its country code, for example +31 20 123 4567.',
+        'That is not a valid phone number for the country chosen. Check the country, then the number.',
       )
       return
     }
@@ -86,7 +86,7 @@ export function ClientForm({ isOpen, onClose, client, onSubmit }: ClientFormProp
     const result = await onSubmit({
       name: name.trim(),
       client_type: type,
-      phone: phone.trim() ? normalisePhone(phone) : null,
+      phone: storedPhone,
       email: email.trim() || null,
       kra_pin: kraPin.trim() || null,
       address: address.trim() || null,
@@ -144,9 +144,9 @@ export function ClientForm({ isOpen, onClose, client, onSubmit }: ClientFormProp
 
         <Field
           label="Phone"
-          hint="Kenyan mobile as 0712 004 518. Abroad: start with + and the country code."
+          hint="Choose the client's country, then type the number as it is written there."
         >
-          <Input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" />
+          <PhoneField value={phone} onChange={setPhone} />
         </Field>
 
         <Field label="Email">

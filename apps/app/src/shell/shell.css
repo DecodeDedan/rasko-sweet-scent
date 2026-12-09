@@ -859,6 +859,62 @@
   color: var(--rasko-text);
 }
 
+/*
+ * The logo on every document (owner, 2026-12-09). The page is its own stacking
+ * context so the watermark can sit behind the text without falling behind the
+ * page's white. Colours print as drawn: WebKit drops backgrounds by default,
+ * which had been losing the green header rule from saved PDFs.
+ */
+.doc-page {
+  position: relative;
+  isolation: isolate;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.doc-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  transform: translate(-50%, -50%);
+  opacity: 0.06;
+  pointer-events: none;
+}
+
+/* The mark in its own column, the name and address lines stacked beside it. */
+.doc-header > div:first-child:has(> .doc-mark) {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: var(--rasko-space-3);
+  align-content: start;
+  justify-content: start;
+}
+
+.doc-header > div:first-child:has(> .doc-mark) > :not(.doc-mark) {
+  grid-column: 2;
+}
+
+.doc-mark {
+  grid-column: 1;
+  grid-row: 1 / span 6;
+  margin-top: 2px;
+}
+
+/* A screen printed as a report (the dashboard) gets a letterhead on paper only. */
+.rsk-print-only {
+  display: none;
+}
+
+/* A document laid out across A4 (the pack house report). Printed on the
+ * named page below; macOS gets the same turn from the shell (pdf.rs). */
+.doc-page--landscape {
+  width: 297mm;
+  min-height: 210mm;
+  padding: 14mm 14mm;
+  page: landscape;
+}
+
 .doc-header {
   display: flex;
   align-items: flex-start;
@@ -984,6 +1040,11 @@
     margin: 10mm;
   }
 
+  @page landscape {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
   .doc-overlay {
     position: static;
     padding: 0;
@@ -1018,6 +1079,24 @@
   .doc-table {
     margin-top: 5mm;
     margin-bottom: 5mm;
+  }
+
+  /* Fixed in print = repeated on every sheet of a long document. */
+  .doc-watermark {
+    position: fixed;
+  }
+
+  .rsk-print-only {
+    display: block;
+  }
+
+  .print-letterhead {
+    display: flex;
+    align-items: center;
+    gap: var(--rasko-space-3);
+    margin-bottom: 6mm;
+    padding-bottom: 3mm;
+    border-bottom: 1px solid var(--rasko-green);
   }
 }
 

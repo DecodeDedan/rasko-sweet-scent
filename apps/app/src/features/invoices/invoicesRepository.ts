@@ -4,6 +4,7 @@ import type { WriteContext } from '../../data/repositories/repository.js'
 import type { SqlDatabase } from '../../data/sqlite/types.js'
 import type { Role } from '../../auth/session.js'
 import { daysOverdue, deriveStatus } from './status.js'
+import { DEFAULT_PACKHOUSE_NAME } from './types.js'
 import type {
   CompanySettings,
   InvoiceDetail,
@@ -263,6 +264,7 @@ export class InvoicesRepository {
       mpesa_paybill_account:
         row['mpesa_paybill_account'] == null ? null : String(row['mpesa_paybill_account']),
       mpesa_till: row['mpesa_till'] == null ? null : String(row['mpesa_till']),
+      packhouse_name: String(row['packhouse_name'] ?? DEFAULT_PACKHOUSE_NAME),
       bank_details:
         row['bank_details'] == null
           ? null

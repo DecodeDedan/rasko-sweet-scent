@@ -4,6 +4,7 @@ import type { SqlDatabase } from '../../data/sqlite/types.js'
 import type { Role } from '../../auth/session.js'
 import { validateRatesSnapshot } from '../payroll/statutory.js'
 import type { StatutoryKind } from '../payroll/statutory.js'
+import { DEFAULT_PACKHOUSE_NAME } from '../invoices/types.js'
 
 /**
  * Settings, audit and system (FR-9.1 – FR-9.6).
@@ -50,6 +51,7 @@ export interface CompanyProfile {
   mpesa_paybill: string | null
   mpesa_paybill_account: string | null
   mpesa_till: string | null
+  packhouse_name: string
   bank_details: Record<string, string> | null
   stock_deduction_point: 'order_confirmed' | 'delivered' | null
   update_cost_on_receipt: boolean
@@ -141,6 +143,7 @@ export class SettingsRepository {
       mpesa_paybill: (row['mpesa_paybill'] as string | null) ?? null,
       mpesa_paybill_account: (row['mpesa_paybill_account'] as string | null) ?? null,
       mpesa_till: (row['mpesa_till'] as string | null) ?? null,
+      packhouse_name: String(row['packhouse_name'] ?? DEFAULT_PACKHOUSE_NAME),
       bank_details: parseJson<Record<string, string> | null>(row['bank_details'], null),
       stock_deduction_point:
         (row['stock_deduction_point'] as CompanyProfile['stock_deduction_point']) ?? null,

@@ -54,7 +54,7 @@
 
 .packhouse-report__facts {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--rasko-space-2) var(--rasko-space-4);
   margin: 0 0 var(--rasko-space-4);
 }
@@ -65,7 +65,7 @@
 }
 
 /*
- * Nine columns on A4. Fixed layout so the page, not the content, sets the
+ * Nine columns across landscape A4. Fixed layout so the page, not the content, sets the
  * widths; headings wrap (.rsk-numeric forbids it for figures, rightly, but
  * would also keep "Quantity as per delivery note" on one line off the page).
  */
@@ -75,8 +75,8 @@
 
 .packhouse-report__table th,
 .packhouse-report__table td {
-  padding: var(--rasko-space-2) var(--rasko-space-1);
-  font-size: var(--rasko-text-12);
+  padding: var(--rasko-space-2);
+  font-size: var(--rasko-text-13);
   overflow-wrap: anywhere;
 }
 
@@ -102,14 +102,20 @@
   width: 15%;
 }
 
-.packhouse-report > section:not(.doc-parties) {
-  margin-top: var(--rasko-space-4);
+.packhouse-report > section {
+  margin-top: var(--rasko-space-3);
 }
 
 .packhouse-report__legend {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0 var(--rasko-space-4);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0 var(--rasko-space-3);
+}
+
+/* Moves to the next page whole rather than splitting mid-list. */
+.packhouse-report__legend-block {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .packhouse-report__codes {
@@ -117,7 +123,25 @@
   margin: 0;
   padding: 0;
   font-size: var(--rasko-text-12);
+  line-height: 1.25;
   color: var(--rasko-text-secondary);
+}
+
+/* One line per code: a wrapped label adds a row the page has no room for. */
+.packhouse-report__codes li {
+  white-space: nowrap;
+}
+
+.packhouse-report__legend-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--rasko-space-2);
+  margin: 0 0 var(--rasko-space-1);
+}
+
+.packhouse-report__legend-head .doc-meta {
+  margin: 0;
 }
 
 .packhouse-report__codes .rsk-numeric {

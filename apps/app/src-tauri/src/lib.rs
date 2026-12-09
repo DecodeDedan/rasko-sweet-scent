@@ -10,18 +10,25 @@ mod pdf;
 /// inside an app (macOS). Answers false elsewhere, and the page then calls
 /// `window.print()`, which WebView2 honours. See apps/app/src/shell/print.ts.
 /// `title` names the job, which macOS proposes as the PDF file name.
+/// `landscape` turns the paper for a document laid out across A4; WebView2
+/// reads the same choice from the page's CSS.
 #[tauri::command]
-fn print_page(webview: tauri::Webview, title: String) -> Result<bool, String> {
+fn print_page(
+    webview: tauri::Webview,
+    title: String,
+    landscape: Option<bool>,
+) -> Result<bool, String> {
     #[cfg(target_os = "macos")]
     {
+        let landscape = landscape.unwrap_or(false);
         webview
-            .with_webview(move |platform| pdf::print(&platform, &title))
+            .with_webview(move |platform| pdf::print(&platform, &title, landscape))
             .map_err(|e| e.to_string())?;
         Ok(true)
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = (webview, title);
+        let _ = (webview, title, landscape);
         Ok(false)
     }
 }
@@ -30,7 +37,9 @@ fn print_page(webview: tauri::Webview, title: String) -> Result<bool, String> {
 #[derive(serde::Serialize)]
 #[serde(tag = "status", rename_all = "lowercase")]
 enum SavePdf {
-    Saved { path: Option<String> },
+    Saved {
+        path: Option<String>,
+    },
     Cancelled,
     /// No native save here; the page falls back to the print dialog.
     #[cfg_attr(target_os = "macos", allow(dead_code))]
@@ -39,15 +48,20 @@ enum SavePdf {
 
 /// Saves the page as a PDF under `file_name`, asking only where (macOS).
 #[tauri::command]
-async fn save_pdf(webview: tauri::Webview, file_name: String) -> Result<SavePdf, String> {
+async fn save_pdf(
+    webview: tauri::Webview,
+    file_name: String,
+    landscape: Option<bool>,
+) -> Result<SavePdf, String> {
     #[cfg(target_os = "macos")]
     {
+        let landscape = landscape.unwrap_or(false);
         let (sender, receiver) = std::sync::mpsc::channel();
         webview
             .with_webview(move |platform| {
                 // The page is waiting on the receiver; if it has gone there is
                 // nobody left to tell.
-                let _ = sender.send(pdf::save(&platform, &file_name));
+                let _ = sender.send(pdf::save(&platform, &file_name, landscape));
             })
             .map_err(|e| e.to_string())?;
         let outcome = tauri::async_runtime::spawn_blocking(move || receiver.recv())
@@ -61,7 +75,7 @@ async fn save_pdf(webview: tauri::Webview, file_name: String) -> Result<SavePdf,
     }
     #[cfg(not(target_os = "macos"))]
     {
-        let _ = (webview, file_name);
+        let _ = (webview, file_name, landscape);
         Ok(SavePdf::Unsupported)
     }
 }

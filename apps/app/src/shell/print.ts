@@ -62,12 +62,22 @@ function titleOf(fileName: string): string {
   return fileName.replace(/\.pdf$/i, '')
 }
 
+/**
+ * Portrait unless a document is laid out across A4. macOS prints through
+ * AppKit, which takes the paper's orientation from the shell (pdf.rs);
+ * WebView2 takes it from the page's named @page (shell.css).
+ */
+export interface PrintOptions {
+  orientation?: 'portrait' | 'landscape'
+}
+
 /** Opens the print dialog, titled so a PDF saved from it carries `fileName`. */
-export async function printPage(fileName: string): Promise<void> {
+export async function printPage(fileName: string, options: PrintOptions = {}): Promise<void> {
   const title = titleOf(fileName)
   if (isTauriRuntime()) {
     const { invoke } = await import('@tauri-apps/api/core')
-    if (await invoke<boolean>('print_page', { title })) return
+    const landscape = options.orientation === 'landscape'
+    if (await invoke<boolean>('print_page', { title, landscape })) return
   }
   printWithTitle(title)
 }
@@ -77,12 +87,16 @@ export async function printPage(fileName: string): Promise<void> {
  * a file; elsewhere the print dialog opens with the name proposed, and the
  * person chooses "Save as PDF" there.
  */
-export async function savePdf(fileName: string): Promise<SavePdfOutcome> {
+export async function savePdf(
+  fileName: string,
+  options: PrintOptions = {},
+): Promise<SavePdfOutcome> {
   if (isTauriRuntime()) {
     const { invoke } = await import('@tauri-apps/api/core')
+    const landscape = options.orientation === 'landscape'
     const outcome = await invoke<
       { status: 'saved'; path: string | null } | { status: 'cancelled' } | { status: 'unsupported' }
-    >('save_pdf', { fileName })
+    >('save_pdf', { fileName, landscape })
     if (outcome.status !== 'unsupported') return outcome
   }
   printWithTitle(titleOf(fileName))

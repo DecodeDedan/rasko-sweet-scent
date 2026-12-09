@@ -3,13 +3,15 @@
 import { formatDate, formatPhone, formatQuantity } from '@rasko/ui'
 
 import { DocumentOverlay } from '../../shell/DocumentOverlay.js'
+import { DocumentMark, DocumentPage } from '../../shell/DocumentPage.js'
 import { pdfFileName } from '../../shell/print.js'
+import { DEFAULT_PACKHOUSE_NAME } from '../invoices/types.js'
 import type { CompanySettings } from '../invoices/types.js'
 import { REJECTION_CODE_NUMBERS, lineOutcome, rejectionLabel } from './types.js'
 import type { DeliveryDetail } from './types.js'
 
-/** The sheet prints its code legend in four columns. */
-const LEGEND_COLUMNS = 4
+/** Six columns of eight across landscape A4, so the legend stays on the sheet's page. */
+const LEGEND_COLUMNS = 6
 
 /** The sheet's file name: "Pack house report - Flower Season - 2026-11-14.pdf". */
 export function packhouseReportFileName(delivery: DeliveryDetail): string {
@@ -78,7 +80,11 @@ export function PackhouseReport({
 }) {
   const { rows, totals } = reportRows(delivery)
   const isCounted = delivery.status === 'received'
+  const companyName = company?.company_name ?? 'Rasko Sweet Scent'
+  // Who issued it and who it is for lead the facts, so the sheet fits one page.
   const facts: Array<[string, string | null]> = [
+    ['Prepared by', companyName],
+    ...(delivery.client_name ? [['Prepared for', delivery.client_name] as [string, string]] : []),
     ['Product', delivery.product],
     ['Gate pass number', delivery.gatepass_number],
     ['Delivery note number', delivery.delivery_note_number],
@@ -93,18 +99,27 @@ export function PackhouseReport({
   ]
 
   return (
-    <DocumentOverlay onClose={onClose} fileName={packhouseReportFileName(delivery)}>
-      <article className="doc-page packhouse-report">
+    <DocumentOverlay
+      onClose={onClose}
+      fileName={packhouseReportFileName(delivery)}
+      orientation="landscape"
+    >
+      {/* Landscape: nine columns of figures read across A4 at full size. */}
+      <DocumentPage className="doc-page--landscape packhouse-report">
         <header className="doc-header">
           <div>
-            <p className="doc-company">{company?.company_name ?? 'Rasko Sweet Scent'}</p>
+            <DocumentMark />
+            <p className="doc-company">{companyName}</p>
             {company?.address ? <p className="doc-meta">{company.address}</p> : null}
             {company?.phone ? <p className="doc-meta">{formatPhone(company.phone)}</p> : null}
             {company?.email ? <p className="doc-meta">{company.email}</p> : null}
           </div>
           <div className="doc-title-block">
-            <h1 className="doc-title">Pack house report</h1>
-            <p className="doc-meta">Product quality check and receipt confirmation</p>
+            {/* Headed by the pack house, as the buyer's sheet is ("KABUKU PACKHOUSE"). */}
+            <h1 className="doc-title">{company?.packhouse_name ?? DEFAULT_PACKHOUSE_NAME}</h1>
+            <p className="doc-meta">
+              Pack house report · product quality check and receipt confirmation
+            </p>
             <p className="doc-meta">
               Week {delivery.week} · {formatDate(delivery.delivery_date)}
             </p>
@@ -112,19 +127,6 @@ export function PackhouseReport({
         </header>
 
         <div className="doc-rule" />
-
-        <section className="doc-parties">
-          <div>
-            <p className="doc-label">Prepared by</p>
-            <p className="doc-strong">{company?.company_name ?? 'Rasko Sweet Scent'}</p>
-          </div>
-          {delivery.client_name ? (
-            <div>
-              <p className="doc-label">Prepared for</p>
-              <p className="doc-strong">{delivery.client_name}</p>
-            </div>
-          ) : null}
-        </section>
 
         <dl className="packhouse-report__facts">
           {facts.map(([label, value]) => (
@@ -192,8 +194,13 @@ export function PackhouseReport({
           </section>
         ) : null}
 
-        <section aria-label="Quality codes">
-          <p className="doc-label">Quality codes</p>
+        <section aria-label="Quality codes" className="packhouse-report__legend-block">
+          <p className="packhouse-report__legend-head">
+            <span className="doc-label">Quality codes</span>
+            <span className="doc-meta">
+              Accepted is the quantity received less the stems rejected at both QC checks.
+            </span>
+          </p>
           <div className="packhouse-report__legend">
             {legendColumns().map((column, index) => (
               <ol key={index} className="packhouse-report__codes">
@@ -206,13 +213,7 @@ export function PackhouseReport({
             ))}
           </div>
         </section>
-
-        <footer className="doc-footer">
-          <p className="doc-meta">
-            Accepted is the quantity received less the stems rejected at both QC checks.
-          </p>
-        </footer>
-      </article>
+      </DocumentPage>
     </DocumentOverlay>
   )
 }

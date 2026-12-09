@@ -113,6 +113,9 @@ export interface InvoiceDetail {
   clientEmail: string | null
 }
 
+/** The pack house's name until Settings says otherwise (owner, 2026-12-09). */
+export const DEFAULT_PACKHOUSE_NAME = 'Rasko Packhouse'
+
 export interface CompanySettings {
   company_name: string
   address: string | null
@@ -123,6 +126,8 @@ export interface CompanySettings {
   mpesa_paybill: string | null
   mpesa_paybill_account: string | null
   mpesa_till: string | null
+  /** Heads the pack house report (migration 20261209000100). */
+  packhouse_name: string
   bank_details: Record<string, unknown> | null
   is_vat_registered: boolean
 }

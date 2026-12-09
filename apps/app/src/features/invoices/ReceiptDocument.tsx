@@ -3,6 +3,7 @@
 import { formatDateTime, formatMoney } from '@rasko/ui'
 
 import { DocumentOverlay } from '../../shell/DocumentOverlay.js'
+import { DocumentMark, DocumentPage } from '../../shell/DocumentPage.js'
 import { nairobiDay, pdfFileName } from '../../shell/print.js'
 
 import { PAYMENT_METHOD_LABEL } from './types.js'
@@ -37,9 +38,10 @@ export function ReceiptDocument({
         nairobiDay(payment.paid_at),
       )}
     >
-      <article className="doc-page">
+      <DocumentPage>
         <header className="doc-header">
           <div>
+            <DocumentMark />
             <p className="doc-company">{company?.company_name ?? 'Rasko Sweet Scent'}</p>
             {company?.address ? <p className="doc-meta">{company.address}</p> : null}
             {company?.kra_pin ? <p className="doc-meta">KRA PIN {company.kra_pin}</p> : null}
@@ -101,7 +103,7 @@ export function ReceiptDocument({
             Thank you. Please quote the invoice number on any further payment.
           </p>
         </footer>
-      </article>
+      </DocumentPage>
     </DocumentOverlay>
   )
 }

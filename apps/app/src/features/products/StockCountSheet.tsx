@@ -3,6 +3,7 @@
 import { formatDate, formatQuantity } from '@rasko/ui'
 
 import { DocumentOverlay } from '../../shell/DocumentOverlay.js'
+import { DocumentMark, DocumentPage } from '../../shell/DocumentPage.js'
 import { nairobiToday, pdfFileName } from '../../shell/print.js'
 
 import type { ProductStock } from './types.js'
@@ -30,9 +31,10 @@ export function StockCountSheet({
       onClose={onClose}
       fileName={pdfFileName(['Stock count sheet'], nairobiToday())}
     >
-      <article className="doc-page">
+      <DocumentPage>
         <header className="doc-header">
           <div>
+            <DocumentMark />
             <p className="doc-company">{companyName}</p>
             <p className="doc-meta">Nakuru, Kenya</p>
           </div>
@@ -93,7 +95,7 @@ export function StockCountSheet({
             </div>
           </div>
         </footer>
-      </article>
+      </DocumentPage>
     </DocumentOverlay>
   )
 }

@@ -26,6 +26,7 @@ import { ScopeBadge } from '../../screens/common.js'
 import { requestUpdateCheck } from '../../shell/useAppUpdate.js'
 import type { ScreenProps } from '../../screens/common.js'
 import { EmailTemplatesPanel } from '../email/EmailTemplatesPanel.js'
+import { DEFAULT_PACKHOUSE_NAME } from '../invoices/types.js'
 import { ProductsRepository } from '../products/productsRepository.js'
 import { canEditCompanyProfile, canEditSettings } from './settingsRepository.js'
 import { useSettingsData } from './useSettings.js'
@@ -65,6 +66,7 @@ export function SettingsScreen({ role, scope }: ScreenProps) {
   const [isResettingLowStock, setIsResettingLowStock] = useState(false)
 
   const [companyName, setCompanyName] = useState<string | null>(null)
+  const [packhouseName, setPackhouseName] = useState<string | null>(null)
   const [address, setAddress] = useState<string | null>(null)
   const [phone, setPhone] = useState<string | null>(null)
   const [whatsapp, setWhatsapp] = useState<string | null>(null)
@@ -196,6 +198,8 @@ export function SettingsScreen({ role, scope }: ScreenProps) {
 
       await repo!.updateCompanyProfile({
         company_name: value(companyName, profile?.company_name),
+        packhouse_name:
+          value(packhouseName, profile?.packhouse_name).trim() || DEFAULT_PACKHOUSE_NAME,
         address: value(address, profile?.address) || null,
         phone: value(phone, profile?.phone) || null,
         whatsapp: value(whatsapp, profile?.whatsapp) || null,
@@ -302,6 +306,14 @@ export function SettingsScreen({ role, scope }: ScreenProps) {
                 value={value(companyName, profile?.company_name)}
                 disabled={!canEditProfile}
                 onChange={(event) => setCompanyName(event.target.value)}
+              />
+            </Field>
+
+            <Field label="Pack house name" hint="Heads the pack house report.">
+              <Input
+                value={value(packhouseName, profile?.packhouse_name)}
+                disabled={!canEditProfile}
+                onChange={(event) => setPackhouseName(event.target.value)}
               />
             </Field>
 

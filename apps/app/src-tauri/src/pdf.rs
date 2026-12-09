@@ -17,8 +17,8 @@ use std::ptr::null_mut;
 
 use objc2::{rc::Retained, runtime::ProtocolObject, MainThreadMarker};
 use objc2_app_kit::{
-    NSModalResponseOK, NSPrintInfo, NSPrintJobSavingURL, NSPrintOperation, NSPrintSaveJob,
-    NSSavePanel, NSWindow,
+    NSModalResponseOK, NSPaperOrientation, NSPrintInfo, NSPrintJobSavingURL, NSPrintOperation,
+    NSPrintSaveJob, NSSavePanel, NSWindow,
 };
 use objc2_foundation::{NSCopying, NSString};
 use objc2_web_kit::WKWebView;
@@ -38,6 +38,19 @@ unsafe fn parts(platform: &PlatformWebview) -> (&WKWebView, &NSWindow) {
             &*(platform.ns_window() as *const NSWindow),
         )
     }
+}
+
+/// A private copy of the shared print settings, turned the way the document
+/// is laid out. Set every time, both ways, so a landscape choice left in the
+/// print sheet never turns an A4 invoice on its side.
+fn job_info(landscape: bool) -> Retained<NSPrintInfo> {
+    let info = NSPrintInfo::sharedPrintInfo().copy();
+    info.setOrientation(if landscape {
+        NSPaperOrientation::Landscape
+    } else {
+        NSPaperOrientation::Portrait
+    });
+    info
 }
 
 fn operation(webview: &WKWebView, info: &NSPrintInfo, title: &str) -> Retained<NSPrintOperation> {
@@ -66,16 +79,20 @@ fn run(operation: &NSPrintOperation, window: &NSWindow) {
 }
 
 /// Opens the print sheet for the page, titled `title`.
-pub fn print(platform: &PlatformWebview, title: &str) {
+pub fn print(platform: &PlatformWebview, title: &str, landscape: bool) {
     // SAFETY: called from with_webview on the main thread.
     let (webview, window) = unsafe { parts(platform) };
-    let info = NSPrintInfo::sharedPrintInfo().copy();
+    let info = job_info(landscape);
     run(&operation(webview, &info, title), window);
 }
 
 /// Asks where to save, proposing `file_name`, and writes the page there as a
 /// PDF. Answers the saved path, or `None` when the person cancelled.
-pub fn save(platform: &PlatformWebview, file_name: &str) -> Result<Option<String>, String> {
+pub fn save(
+    platform: &PlatformWebview,
+    file_name: &str,
+    landscape: bool,
+) -> Result<Option<String>, String> {
     let mtm = MainThreadMarker::new().ok_or("Saving a PDF must run on the main thread.")?;
     // SAFETY: called from with_webview on the main thread.
     let (webview, window) = unsafe { parts(platform) };
@@ -89,7 +106,7 @@ pub fn save(platform: &PlatformWebview, file_name: &str) -> Result<Option<String
     let url = panel.URL().ok_or("No file was chosen.")?;
 
     // A copy, so the shared print settings the print sheet uses are untouched.
-    let info = NSPrintInfo::sharedPrintInfo().copy();
+    let info = job_info(landscape);
     // SAFETY: NSPrintSaveJob and NSPrintJobSavingURL are AppKit constants;
     // the saving URL key takes an NSURL, which is what is stored.
     unsafe {
