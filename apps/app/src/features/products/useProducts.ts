@@ -6,7 +6,7 @@ import { useIdentity } from '../../auth/AuthProvider.js'
 import { useSync } from '../../data/sync/SyncProvider.js'
 import { useSyncedEffect } from '../../data/sync/useSyncedEffect.js'
 import { ProductsRepository } from './productsRepository.js'
-import type { Category, ProductQuery, ProductStock } from './types.js'
+import type { Category, Grade, ProductQuery, ProductStock } from './types.js'
 
 export function useProductsRepository(): ProductsRepository | null {
   const { db, notifyLocalWrite } = useSync()
@@ -28,7 +28,7 @@ export function useProductList(query: ProductQuery) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const { search, categoryId, stemForm, view } = query
+  const { search, categoryId, stemForm, lengthCm, view } = query
 
   const load = useCallback(async () => {
     if (!repo) {
@@ -42,6 +42,7 @@ export function useProductList(query: ProductQuery) {
           ...(search ? { search } : {}),
           ...(categoryId ? { categoryId } : {}),
           ...(stemForm ? { stemForm } : {}),
+          ...(lengthCm !== undefined ? { lengthCm } : {}),
           ...(view ? { view } : {}),
         }),
       )
@@ -50,24 +51,30 @@ export function useProductList(query: ProductQuery) {
     } finally {
       setIsLoading(false)
     }
-  }, [repo, search, categoryId, stemForm, view])
+  }, [repo, search, categoryId, stemForm, lengthCm, view])
 
   useSyncedEffect(load)
 
   return { products, isLoading, error, reload: load }
 }
 
-export function useCategories(): { categories: Category[]; reload: () => Promise<void> } {
+export function useCategories(): {
+  categories: Category[]
+  grades: Grade[]
+  reload: () => Promise<void>
+} {
   const repo = useProductsRepository()
   const [categories, setCategories] = useState<Category[]>([])
+  const [grades, setGrades] = useState<Grade[]>([])
 
   const load = useCallback(async () => {
     if (!repo) return
     setCategories(await repo.categories())
+    setGrades(await repo.grades())
   }, [repo])
 
   // Re-read after a sync too: another device may have added one.
   useSyncedEffect(load)
 
-  return { categories, reload: load }
+  return { categories, grades, reload: load }
 }

@@ -235,7 +235,7 @@ export function ScrollMotion() {
       }
 
       /* --- The variety band runs sideways with the scroll ------------------
-       * One copy of the four is a quarter of the track, so travelling 25%
+       * One copy of the names is a quarter of the track, so travelling 25%
        * never exposes the end. Direction alternates with scroll direction for
        * free, because scrub maps position, not time. */
       gsap.utils.toArray<HTMLElement>('.rw-band__track').forEach((track) => {

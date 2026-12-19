@@ -81,7 +81,7 @@ export function SiteFooter() {
             {year} {site.name}
           </span>
           <a className="rw-link" href="/privacy/">
-            Privacy
+            Privacy and photo credits
           </a>
           <span>
             Developed by{' '}

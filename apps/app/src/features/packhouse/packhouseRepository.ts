@@ -8,6 +8,7 @@ import {
   canSeePackhouse,
   canWritePackhouse,
   isoWeek,
+  lineName,
   lineOutcome,
   rejectionLabel,
 } from './types.js'
@@ -19,6 +20,7 @@ import type {
   DeliverySummary,
   IntakeReport,
   NewDelivery,
+  PackhouseProduct,
   QualityRow,
   ReasonRow,
 } from './types.js'
@@ -256,9 +258,9 @@ export class PackhouseRepository {
     )
   }
 
-  async products(): Promise<Array<{ id: string; name: string; unit: string }>> {
-    return this.db.select<{ id: string; name: string; unit: string }>(
-      `SELECT id, name, unit FROM products
+  async products(): Promise<PackhouseProduct[]> {
+    return this.db.select<PackhouseProduct>(
+      `SELECT id, name, unit, length_cm FROM products
        WHERE deleted_at IS NULL AND is_active = 1 ORDER BY name COLLATE NOCASE`,
     )
   }
@@ -436,6 +438,12 @@ export class PackhouseRepository {
         orderId = derivedOrderId
         await this.deliveries.update(id, { order_id: orderId })
       } else if (accepted.length > 0) {
+        const unpriced = accepted.find((line) => !priceOf.get(line.product_id)?.selling)
+        if (unpriced) {
+          throw new PackhouseRuleError(
+            `Set a price for ${unpriced.product_name} in Products first, so the order is not raised at zero.`,
+          )
+        }
         const lineKeys = await Promise.all(
           accepted.map((line) => derivedId(`packhouse-order-line:${line.id}`)),
         )
@@ -456,9 +464,7 @@ export class PackhouseRepository {
           lines: accepted.map((line, index) => ({
             key: lineKeys[index]!,
             productId: line.product_id,
-            description: line.stem_length_cm
-              ? `${line.product_name}, ${line.stem_length_cm} cm`
-              : line.product_name,
+            description: lineName(line),
             quantity: String(lineOutcome(line).accepted),
             unitPrice: String(priceOf.get(line.product_id)?.selling ?? 0),
           })),

@@ -18,11 +18,12 @@ export type Photo = {
   readonly height: number
   /**
    * Set only on licensed reference photography that the farm did not shoot.
-   * Null on the farm's own originals. Any component rendering a photo with a
-   * credit must display it: that is the licence condition, not a nicety.
+   * Null on the farm's own originals. The privacy page lists every credit: that is
+   * the licence condition, not a nicety.
    */
   readonly credit: {
     readonly license: string
+    readonly licenseUrl: string
     readonly artist: string
     readonly url: string
   } | null
@@ -68,6 +69,22 @@ export const photos = {
     widths: [640, 960, 1200],
     width: 1200,
     height: 1600,
+  },
+  'variety-silver-dollar': {
+    name: 'variety-silver-dollar',
+    alt: "Silver Dollar eucalyptus, rounded silver-grey leaves overlapping along a stem.",
+    credit: {"license":"CC BY 4.0","licenseUrl":"https://creativecommons.org/licenses/by/4.0","artist":"Tournasol7","url":"https://commons.wikimedia.org/wiki/File:Eucalyptus_cinerea_Silver_Dollar_in_Parc_de_la_Tete_d%27Or_(2).jpg"},
+    widths: [640, 960, 1280],
+    width: 1500,
+    height: 2000,
+  },
+  'variety-cinerea': {
+    name: 'variety-cinerea',
+    alt: "Cinerea eucalyptus, rounded grey-green leaves edged in pink, in pairs set straight onto the stem.",
+    credit: {"license":"CC BY 3.0 US","licenseUrl":"https://creativecommons.org/licenses/by/3.0/us/deed.en","artist":"Forest and Kim Starr","url":"https://commons.wikimedia.org/wiki/File:Starr-110331-4506-Eucalyptus_cinerea-leaves-Shibuya_Farm_Kula-Maui_(24988511871).jpg"},
+    widths: [640, 960, 1280],
+    width: 1500,
+    height: 2000,
   },
   'rss-plantation': {
     name: 'rss-plantation',

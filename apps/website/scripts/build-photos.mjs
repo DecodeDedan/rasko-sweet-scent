@@ -105,11 +105,12 @@ export type Photo = {
   readonly height: number
   /**
    * Set only on licensed reference photography that the farm did not shoot.
-   * Null on the farm's own originals. Any component rendering a photo with a
-   * credit must display it: that is the licence condition, not a nicety.
+   * Null on the farm's own originals. The privacy page lists every credit: that is
+   * the licence condition, not a nicety.
    */
   readonly credit: {
     readonly license: string
+    readonly licenseUrl: string
     readonly artist: string
     readonly url: string
   } | null

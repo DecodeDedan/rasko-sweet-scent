@@ -670,6 +670,11 @@ main .rw-card .rw-button:not([aria-disabled='true']):hover {
   .rw-cards__lead--full {
     grid-column: 1 / -1;
   }
+
+  /* Six varieties: two full rows of three rather than four and a pair. */
+  .rw-cards--thirds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 .rw-cards__lead .rw-lede {
@@ -1061,7 +1066,7 @@ main .rw-card .rw-button:not([aria-disabled='true']):hover {
  * layout is identical before hydration.
  */
 /* ------------------------------------------------------------------ *
- * Baby Blue, pinned (components/StemStudy.tsx)
+ * The varieties, pinned (components/StemStudy.tsx)
  *
  * The one deep-green ground on the page besides the enquiry band. Green is
  * a fill here, never black (docs/brand.md). White on #16381A and the tint on
@@ -1211,7 +1216,7 @@ main .rw-card .rw-button:not([aria-disabled='true']):hover {
 }
 
 /* Phone: no pin (StemStudy PIN_FROM). The stem fills the screen behind the
- * list and stays there while the four varieties scroll over it (owner's
+ * list and stays there while the varieties scroll over it (owner's
  * request, 2026-09-25): stem and text share one grid cell, the stem sticky
  * underneath. It is a drawn stem on the section's own green, not a
  * photograph, and it is softened so white type over a leaf stays readable. */
@@ -1240,7 +1245,7 @@ main .rw-card .rw-button:not([aria-disabled='true']):hover {
   }
 
   /* The same meter, kept in view: it sticks to the foot of the screen on its
-   * own green strip while the four varieties scroll past, so the text passes
+   * own green strip while the varieties scroll past, so the text passes
    * under the strip, never under the bar. StemStudy fills it from the same
    * scroll position that reshapes the stem. */
   .rw-study__meter {

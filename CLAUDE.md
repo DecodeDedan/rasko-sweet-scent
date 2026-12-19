@@ -167,10 +167,10 @@ build` and **fails the build** while the WhatsApp number is missing. That is
   with three in the main bundle. The buyers are Kenyan trade customers on phones; keep
   it lazy, and keep the placeholder the same size as the canvas or the GSAP pin
   measures the wrong height.
-- **The variety study walks all four varieties.** On desktop one ScrollTrigger in
-  `StemStudy.tsx` pins the section and hands the four panels off, writing progress
+- **The variety study walks all six varieties.** On desktop one ScrollTrigger in
+  `StemStudy.tsx` pins the section and hands the panels off, writing progress
   into a ref that `StemCanvas.tsx` reads each frame; the stem reshapes between the
-  varieties' leaf parameters (`LEAF_FORMS`, same order as `content/site.ts`) in the
+  varieties' leaf parameters (`LEAF_FORMS`, which must stay in the order of `content/site.ts`) in the
   same scroll window as the text. Below 56rem there is no pin: the stem is CSS-sticky,
   full screen and softened (opacity) _behind_ the list, which scrolls over it (owner,
   2026-09-25; it is a drawn stem, not a photograph), and the meter sticks to the foot
@@ -180,6 +180,21 @@ build` and **fails the build** while the WhatsApp number is missing. That is
   row (the four are seeded by migration `20260926000100`) and the form is
   `products.stem_form`, so "Baby Blue spray" and "Baby Blue standard" are separate
   products with their own price and stock.
+- **Every stem length is its own product** (owner, 2026-12-19; migrations `20261219000100`
+  and `000200`). `products.length_cm` is the grade, null when not graded; "Baby Blue spray
+  80 cm" (`BB-SPR-80`) has its own price and stock. The six varieties are sold in 80, 70,
+  60, 55 and 50 cm in both forms, and Baby Blue standard also in 45 and 40. The app's list
+  is `STEM_LENGTHS_CM`; any other length from 10 to 200 can be typed.
+- **A selling price of 0 means "not set", never free.** Orders leave an unpriced line empty
+  and refuse it, and the pack house refuses to raise an order for it. Prices are edited
+  together in Products → Set prices.
+- **A product never stocked and with no threshold is not "low".** The rule is in both
+  `toStock` (products) and `lowStockAlerts` (dashboard); change them together.
+- **Silver Dollar and Cinerea have no farm photograph yet.** Theirs are CC BY photographs
+  in `apps/website/reference/`, and their credits are listed under Photo credits on the
+  privacy page (off the cards at the owner's request); the licence requires them there. When the farm photographs them, swap the manifest entry and drop its
+  `credit`. Silver Dollar's botanical name is null because the trade uses the name for two
+  species.
 - **Adding a column to `tables.ts` really is the whole change.** `migrateLocalSchema`
   widens old device tables with `ALTER TABLE ADD COLUMN` and clears that table's
   pull cursor so existing rows re-pull and fill in.

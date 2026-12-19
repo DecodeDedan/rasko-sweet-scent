@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 
+import { photos } from '../../content/photos'
+import type { Photo } from '../../content/photos'
 import { site } from '../../content/site'
 
 /**
@@ -29,6 +31,11 @@ export const metadata: Metadata = {
   description: `How ${site.name} handles information on this website.`,
   ...(site.url !== null ? { alternates: { canonical: '/privacy/' } } : {}),
 }
+
+/** Licensed photographs. Naming the photographer here is the licence condition. */
+const credited = Object.values<Photo>(photos).flatMap((photo) =>
+  photo.credit === null ? [] : [{ name: photo.name, alt: photo.alt, credit: photo.credit }],
+)
 
 export default function PrivacyPage() {
   const { contact } = site
@@ -103,6 +110,41 @@ export default function PrivacyPage() {
               {contact.email !== null && contact.phoneDisplay !== null ? ', or ' : null}
               {contact.phoneDisplay !== null ? contact.phoneDisplay : null}
             </p>
+          </>
+        ) : null}
+
+        {credited.length > 0 ? (
+          <>
+            <h2 id="photo-credits">Photo credits</h2>
+            <p>
+              Photographs on this site are our own, except these, which are used under licence and
+              cropped to fit.
+            </p>
+            <ul>
+              {credited.map(({ name, alt, credit }) => (
+                <li key={name}>
+                  {alt} Photo:{' '}
+                  <a
+                    className="rw-link"
+                    href={credit.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {credit.artist}
+                  </a>
+                  ,{' '}
+                  <a
+                    className="rw-link"
+                    href={credit.licenseUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {credit.license}
+                  </a>
+                  .
+                </li>
+              ))}
+            </ul>
           </>
         ) : null}
 

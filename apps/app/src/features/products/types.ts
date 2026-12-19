@@ -18,6 +18,24 @@ export const STEM_FORM_HINT: Record<StemForm, string> = {
   spray: 'A branched stem carrying side shoots.',
 }
 
+/** The farm's length grades, longest first (project owner, 2026-12-19). */
+export const STEM_LENGTHS_CM: readonly number[] = [80, 70, 60, 55, 50, 45, 40]
+
+/** Mirrors the products.length_cm check constraint. */
+export const MIN_LENGTH_CM = 10
+export const MAX_LENGTH_CM = 200
+
+export function isValidLength(length: number | null): boolean {
+  return (
+    length === null ||
+    (Number.isInteger(length) && length >= MIN_LENGTH_CM && length <= MAX_LENGTH_CM)
+  )
+}
+
+export function lengthLabel(length: number | null): string {
+  return length === null ? 'Not graded' : `${length} cm`
+}
+
 export const PRODUCT_UNITS: readonly ProductUnit[] = ['stem', 'bundle', 'piece']
 
 export const PRODUCT_UNIT_LABEL: Record<ProductUnit, string> = {
@@ -72,6 +90,8 @@ export interface Product {
   category_id: string
   /** Null only on a product created before forms existed. */
   stem_form: StemForm | null
+  /** Length grade in centimetres. Null when not graded by length. */
+  length_cm: number | null
   unit: ProductUnit
   cost_price_cents: number
   selling_price_cents: number
@@ -124,9 +144,17 @@ export type ProductView = 'catalogue' | 'low_stock' | 'movements' | 'wastage' | 
 
 export interface ProductQuery {
   stemForm?: StemForm | 'all'
+  lengthCm?: number | 'all'
   search?: string
   categoryId?: string | 'all'
   view?: ProductView
+}
+
+/** One variety, form and length the farm sells. */
+export interface Grade {
+  category_id: string
+  stem_form: StemForm
+  length_cm: number | null
 }
 
 export interface Category {

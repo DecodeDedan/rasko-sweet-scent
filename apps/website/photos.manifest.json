@@ -29,6 +29,28 @@
       "alt": "A Globulus eucalyptus bush, broad rounded green leaves on red stems with bronze new growth."
     },
     {
+      "name": "variety-silver-dollar",
+      "file": "silver-dollar.jpg",
+      "alt": "Silver Dollar eucalyptus, rounded silver-grey leaves overlapping along a stem.",
+      "credit": {
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+        "artist": "Tournasol7",
+        "url": "https://commons.wikimedia.org/wiki/File:Eucalyptus_cinerea_Silver_Dollar_in_Parc_de_la_Tete_d%27Or_(2).jpg"
+      }
+    },
+    {
+      "name": "variety-cinerea",
+      "file": "cinerea.jpg",
+      "alt": "Cinerea eucalyptus, rounded grey-green leaves edged in pink, in pairs set straight onto the stem.",
+      "credit": {
+        "license": "CC BY 3.0 US",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/us/deed.en",
+        "artist": "Forest and Kim Starr",
+        "url": "https://commons.wikimedia.org/wiki/File:Starr-110331-4506-Eucalyptus_cinerea-leaves-Shibuya_Farm_Kula-Maui_(24988511871).jpg"
+      }
+    },
+    {
       "name": "rss-plantation",
       "file": "rss-plantation.jpeg",
       "alt": "Rows of young Baby Blue eucalyptus in red-soil field beds on the Rasko Sweet Scent plantation, with cypress trees behind."

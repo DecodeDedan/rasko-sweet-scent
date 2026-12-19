@@ -24,7 +24,7 @@ import { prefersReducedMotion } from '../lib/motion'
 
 /**
  * A eucalyptus stem, built rather than photographed, that the reader moves
- * through by scrolling. It reshapes to each of the four varieties in turn, in
+ * through by scrolling. It reshapes to each of the six varieties in turn, in
  * step with the text beside it.
  *
  * WHY THIS AND NOT A DECORATIVE 3D OBJECT
@@ -33,10 +33,12 @@ import { prefersReducedMotion } from '../lib/motion'
  * photograph flattens that into a silhouette. Turning the arrangement is the
  * one thing a 3D view shows that a photograph cannot.
  *
- * FOUR LEAVES, ONE STEM
+ * SIX LEAVES, ONE STEM
  * Each variety is a set of leaf parameters taken from its description in
- * content/site.ts: Baby Blue round and held flat, Gunni long, narrow and
- * hanging, Parvifolia small and close, Globulus broad. The shape blends from
+ * content/site.ts: Baby Blue round and held flat, Silver Dollar rounder still,
+ * smaller and tipped so it shows its face, Parvifolia small and close, Globulus
+ * broad, Gunni long, narrow and hanging, Cinerea broad, set straight onto the
+ * stem and lifted. The shape blends from
  * one to the next during the same stretch of scroll in which the text hands
  * off, so the leaf changes as the name does.
  *
@@ -68,9 +70,11 @@ type Props = {
  */
 const LEAF_FORMS = [
   { width: 1, length: 1, size: 1, droop: 0, reach: 0.7, tone: '#FFFFFF' }, // Baby Blue
-  { width: 0.34, length: 1.55, size: 1, droop: 42, reach: 1.05, tone: '#DCEBD7' }, // Gunni
+  { width: 0.96, length: 0.96, size: 0.74, droop: 30, reach: 0.95, tone: '#EDF5EA' }, // Silver Dollar
   { width: 0.45, length: 0.8, size: 0.55, droop: 14, reach: 0.5, tone: '#F2F7F0' }, // Parvifolia
   { width: 1.15, length: 1, size: 1.3, droop: 8, reach: 1, tone: '#C3D9BF' }, // Globulus
+  { width: 0.34, length: 1.55, size: 1, droop: 42, reach: 1.05, tone: '#DCEBD7' }, // Gunni
+  { width: 1.18, length: 1.04, size: 1.08, droop: -20, reach: 0.72, tone: '#FAFCF9' }, // Cinerea
 ] as const
 type LeafForm = (typeof LEAF_FORMS)[number]
 

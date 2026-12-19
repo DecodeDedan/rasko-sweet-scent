@@ -6,11 +6,11 @@ import { Button, Field, Input, Modal, Select } from '@rasko/ui'
 
 import { newId } from '../../data/ids.js'
 import { DEFAULT_PRODUCT } from './packhouseRepository.js'
-import type { NewDelivery } from './types.js'
+import type { NewDelivery, PackhouseProduct } from './types.js'
 
 interface Props {
   clients: ReadonlyArray<{ id: string; name: string }>
-  products: ReadonlyArray<{ id: string; name: string }>
+  products: readonly PackhouseProduct[]
   today: string
   onClose: () => void
   onSubmit: (values: Omit<NewDelivery, 'id'>) => Promise<{ error?: string }>
@@ -39,6 +39,12 @@ export function DeliveryForm({ clients, products, today, onClose, onSubmit }: Pr
 
   const patchLine = (key: string, patch: Partial<DraftLine>) =>
     setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)))
+
+  /** The stem length follows the product, so a switch never keeps the last one's. */
+  function chooseProduct(key: string, productId: string) {
+    const length = products.find((candidate) => candidate.id === productId)?.length_cm
+    patchLine(key, { productId, stemLength: length == null ? '' : String(length) })
+  }
 
   async function handleSubmit() {
     setError(null)
@@ -134,7 +140,7 @@ export function DeliveryForm({ clients, products, today, onClose, onSubmit }: Pr
               <Select
                 value={line.productId}
                 placeholder="Choose a variety"
-                onChange={(event) => patchLine(line.key, { productId: event.target.value })}
+                onChange={(event) => chooseProduct(line.key, event.target.value)}
                 options={products.map((product) => ({ value: product.id, label: product.name }))}
               />
             </Field>

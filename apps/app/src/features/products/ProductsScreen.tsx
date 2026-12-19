@@ -26,9 +26,17 @@ import type { ScreenProps } from '../../screens/common.js'
 import { CategoriesPanel } from './CategoriesPanel.js'
 import { ProductForm } from './ProductForm.js'
 import type { ProductFormValues } from './ProductForm.js'
+import { PriceSheet } from './PriceSheet.js'
+import type { PriceChange } from './PriceSheet.js'
 import { StockCountSheet } from './StockCountSheet.js'
 import { StockMovementForm } from './StockMovementForm.js'
-import { MOVEMENT_TYPE_LABEL, PRODUCT_UNIT_LABEL, STEM_FORMS, STEM_FORM_LABEL } from './types.js'
+import {
+  MOVEMENT_TYPE_LABEL,
+  PRODUCT_UNIT_LABEL,
+  STEM_FORMS,
+  STEM_FORM_LABEL,
+  lengthLabel,
+} from './types.js'
 import type { MovementType, ProductStock, StemForm, StockMovement, WastageRow } from './types.js'
 import { useCategories, useProductList, useProductsRepository } from './useProducts.js'
 
@@ -50,16 +58,22 @@ const TABS: ReadonlyArray<{ id: View; label: string }> = [
   { id: 'categories', label: 'Varieties' },
 ]
 
+/** A new grade has no price until the owner sets one; 0.00 would read as free. */
+function priceLabel(product: ProductStock): string {
+  return product.selling_price_cents === 0 ? 'Not set' : formatKes(product.selling_price_cents)
+}
+
 /** FR-6.7: negative first, then low, then fine. */
 function stockChip(product: ProductStock) {
   if (product.isNegative) return <StatusChip tone="danger">Negative</StatusChip>
   if (product.isLowStock) return <StatusChip tone="warning">Low stock</StatusChip>
+  if (product.currentStock === 0) return <StatusChip tone="neutral">None yet</StatusChip>
   return <StatusChip tone="success">In stock</StatusChip>
 }
 
 export function ProductsScreen({ role, scope }: ScreenProps) {
   const repo = useProductsRepository()
-  const { categories, reload: reloadCategories } = useCategories()
+  const { categories, grades, reload: reloadCategories } = useCategories()
   const { showToast } = useToast()
   const { gateway } = useAuth()
   const identity = useIdentity()
@@ -68,11 +82,13 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<string>('all')
   const [stemForm, setStemForm] = useState<StemForm | 'all'>('all')
+  const [lengthCm, setLengthCm] = useState<number | 'all'>('all')
 
   const { products, isLoading, error, reload } = useProductList({
     search,
     categoryId,
     stemForm,
+    lengthCm,
     view: view === 'low_stock' ? 'low_stock' : 'catalogue',
   })
 
@@ -82,6 +98,7 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
   const [editing, setEditing] = useState<ProductStock | null>(null)
   const [isCreating, setIsCreating] = useState(false)
   const [movingStock, setMovingStock] = useState<ProductStock | null>(null)
+  const [pricing, setPricing] = useState<ProductStock[] | null>(null)
   const [countSheet, setCountSheet] = useState<ProductStock[] | null>(null)
   const [deleting, setDeleting] = useState<ProductStock | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -130,9 +147,24 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
       else await repo!.createProduct({ id: newId(), ...values })
       showToast({ tone: 'success', title: editing ? 'Product updated' : 'Product added' })
       await reload()
+      await reloadCategories()
       return {}
     } catch (cause) {
       return { error: cause instanceof Error ? cause.message : 'Could not save the product.' }
+    }
+  }
+
+  async function savePrices(changes: PriceChange[]) {
+    try {
+      await repo!.updatePrices(changes)
+      showToast({
+        tone: 'success',
+        title: changes.length === 1 ? '1 price saved' : `${changes.length} prices saved`,
+      })
+      await reload()
+      return {}
+    } catch (cause) {
+      return { error: cause instanceof Error ? cause.message : 'Could not save the prices.' }
     }
   }
 
@@ -223,9 +255,23 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
     }
   }
 
+  const soldLengths = [
+    ...new Set(grades.flatMap((g) => (g.length_cm === null ? [] : [g.length_cm]))),
+  ].sort((a, b) => b - a)
+  const isFiltered =
+    Boolean(search) || categoryId !== 'all' || stemForm !== 'all' || lengthCm !== 'all'
+
   const catalogueColumns = [
-    { key: 'sku', header: 'SKU', render: (p: ProductStock) => p.sku },
-    { key: 'name', header: 'Product', render: (p: ProductStock) => p.name },
+    {
+      key: 'name',
+      header: 'Product',
+      render: (p: ProductStock) => (
+        <span className="product-name">
+          {p.name}
+          <span className="product-name__sku">{p.sku}</span>
+        </span>
+      ),
+    },
     { key: 'category', header: 'Variety', render: (p: ProductStock) => p.categoryName },
     {
       key: 'form',
@@ -233,10 +279,16 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
       render: (p: ProductStock) => (p.stem_form ? STEM_FORM_LABEL[p.stem_form] : 'Not set'),
     },
     {
+      key: 'length',
+      header: 'Length',
+      isNumeric: true,
+      render: (p: ProductStock) => lengthLabel(p.length_cm),
+    },
+    {
       key: 'price',
       header: 'Price',
       isNumeric: true,
-      render: (p: ProductStock) => formatKes(p.selling_price_cents),
+      render: priceLabel,
     },
     {
       key: 'stock',
@@ -273,16 +325,16 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
   const empty = (
     <EmptyState
       icon={<Package size={20} aria-hidden="true" />}
-      title={search ? 'No products match' : 'No products yet'}
+      title={isFiltered ? 'No products match' : 'No products yet'}
       description={
-        search
-          ? 'Search by name or SKU.'
+        isFiltered
+          ? 'Change the search or the filters to see more.'
           : categories.length === 0
             ? 'Every product belongs to a variety. Add one in Varieties, then the standard and spray stems you sell.'
             : 'Add each variety you sell as standard, spray or both, with its own price. Stock is built up from recorded movements.'
       }
       action={
-        canWrite && !search ? (
+        canWrite && !isFiltered ? (
           categories.length === 0 ? (
             <Button variant="primary" onClick={() => setView('categories')}>
               Add a variety
@@ -313,6 +365,9 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
               ) : null}
               {canWrite ? (
                 <>
+                  <Button disabled={products.length === 0} onClick={() => setPricing(products)}>
+                    Set prices
+                  </Button>
                   <Button
                     leadingIcon={<ClipboardCheck size={15} aria-hidden="true" />}
                     onClick={() => setCountSheet(products)}
@@ -344,7 +399,7 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
       <TabPanel id={view} activeId={view}>
         <div className="rsk-stack">
           {view === 'catalogue' || view === 'low_stock' || view === 'valuation' ? (
-            <div className="client-filters">
+            <div className="client-filters product-filters">
               <Input
                 placeholder="Search by name or SKU"
                 aria-label="Search products"
@@ -367,6 +422,17 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
                 options={[
                   { value: 'all', label: 'Standard and spray' },
                   ...STEM_FORMS.map((form) => ({ value: form, label: STEM_FORM_LABEL[form] })),
+                ]}
+              />
+              <Select
+                aria-label="Filter by length"
+                value={String(lengthCm)}
+                onChange={(e) =>
+                  setLengthCm(e.target.value === 'all' ? 'all' : Number(e.target.value))
+                }
+                options={[
+                  { value: 'all', label: 'All lengths' },
+                  ...soldLengths.map((cm) => ({ value: String(cm), label: lengthLabel(cm) })),
                 ]}
               />
             </div>
@@ -416,7 +482,7 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
                       {stockChip(product)}
                     </div>
                     <p className="client-card-line">
-                      {product.sku} · {PRODUCT_UNIT_LABEL[product.unit]}
+                      {product.sku} · {PRODUCT_UNIT_LABEL[product.unit]} · {priceLabel(product)}
                     </p>
                     <p className="client-card-line rsk-numeric">
                       {formatQuantity(product.currentStock, product.unit)} in stock
@@ -623,6 +689,7 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
             <CategoriesPanel
               repo={repo}
               categories={categories}
+              grades={grades}
               canWrite={canWrite}
               newId={newId}
               onChanged={async () => {
@@ -671,16 +738,19 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
         </div>
       </TabPanel>
 
-      <ProductForm
-        isOpen={isCreating || editing !== null}
-        product={editing}
-        categories={categories}
-        onClose={() => {
-          setIsCreating(false)
-          setEditing(null)
-        }}
-        onSubmit={saveProduct}
-      />
+      {/* Mounted only while open, so it starts from this product and these varieties. */}
+      {isCreating || editing ? (
+        <ProductForm
+          isOpen
+          product={editing}
+          categories={categories}
+          onClose={() => {
+            setIsCreating(false)
+            setEditing(null)
+          }}
+          onSubmit={saveProduct}
+        />
+      ) : null}
 
       {movingStock ? (
         <StockMovementForm
@@ -689,6 +759,10 @@ export function ProductsScreen({ role, scope }: ScreenProps) {
           onClose={() => setMovingStock(null)}
           onSubmit={saveMovement}
         />
+      ) : null}
+
+      {pricing ? (
+        <PriceSheet products={pricing} onClose={() => setPricing(null)} onSubmit={savePrices} />
       ) : null}
 
       {countSheet ? (

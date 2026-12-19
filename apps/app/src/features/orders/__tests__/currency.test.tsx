@@ -103,6 +103,13 @@ describe('order form currency', () => {
       unit: 'stem',
       selling_price_cents: 6000,
     },
+    {
+      id: 'unpriced',
+      sku: 'GUN-SPR-80',
+      name: 'Gunni spray 80 cm',
+      unit: 'stem',
+      selling_price_cents: 0,
+    },
   ]
 
   function renderForm() {
@@ -122,6 +129,16 @@ describe('order form currency', () => {
     expect(screen.getByRole('textbox', { name: 'Unit price in KES' })).toHaveValue('60.00')
   })
 
+  it('leaves the price empty for a product whose price is not set, and refuses the order', async () => {
+    const user = userEvent.setup()
+    const onSubmit = renderForm()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Product' }), 'unpriced')
+    await user.click(screen.getByLabelText('Walk-in sale, no client record'))
+    await user.click(screen.getByRole('button', { name: 'Create order' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a unit price for Gunni spray 80 cm')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
   it('does not put a shilling catalogue price into a dollar order', async () => {
     const user = userEvent.setup()
     const onSubmit = renderForm()
@@ -130,9 +147,15 @@ describe('order form currency', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Product' }), PRODUCT_ROSE)
 
     const price = screen.getByRole('textbox', { name: 'Unit price in USD' })
-    expect(price).toHaveValue('0')
+    expect(price).toHaveValue('')
     expect(screen.getByText(/Catalogue prices are in shillings/)).toBeInTheDocument()
     expect(screen.getByLabelText('Order discount in USD')).toBeInTheDocument()
+
+    // Left unpriced, the line is refused rather than sold at zero.
+    await user.click(screen.getByLabelText('Walk-in sale, no client record'))
+    await user.click(screen.getByRole('button', { name: 'Create order' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a unit price for Red Naomi Rose')
+    expect(onSubmit).not.toHaveBeenCalled()
 
     await user.clear(price)
     await user.type(price, '1.50')
@@ -140,7 +163,6 @@ describe('order form currency', () => {
     expect(within(totals).getAllByText('USD 1.50')).toHaveLength(2)
     expect(within(totals).queryByText(/KES/)).not.toBeInTheDocument()
 
-    await user.click(screen.getByLabelText('Walk-in sale, no client record'))
     await user.click(screen.getByRole('button', { name: 'Create order' }))
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0]![0]).toMatchObject({

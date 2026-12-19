@@ -5,11 +5,12 @@ import { useState } from 'react'
 import { Button, Card, EmptyState, Field, Input, Modal, Table, useToast } from '@rasko/ui'
 
 import type { ProductsRepository } from './productsRepository.js'
-import type { Category } from './types.js'
+import type { Category, Grade, StemForm } from './types.js'
 
 interface CategoriesPanelProps {
   repo: ProductsRepository
   categories: readonly Category[]
+  grades: readonly Grade[]
   canWrite: boolean
   newId: () => string
   onChanged: () => Promise<void>
@@ -17,15 +18,26 @@ interface CategoriesPanelProps {
 
 type Editing = { mode: 'create' } | { mode: 'rename'; category: Category }
 
+/** "80, 70, 60 cm"; "Not graded" when sold without a length; "Not sold" when absent. */
+export function gradeSummary(grades: readonly Grade[], categoryId: string, form: StemForm): string {
+  const own = grades.filter((g) => g.category_id === categoryId && g.stem_form === form)
+  if (own.length === 0) return 'Not sold'
+  const lengths = own.flatMap((g) => (g.length_cm === null ? [] : [g.length_cm]))
+  if (lengths.length === 0) return 'Not graded'
+  return `${[...lengths].sort((a, b) => b - a).join(', ')} cm`
+}
+
 /**
  * FR-6.1: every product belongs to a variety (a category row; migration
- * 20260926000100 seeds the four the farm grows). The list stays editable for
- * a fifth variety or a rename. Owner and manager only, like the rest of the
+ * 20260926000100 and 20261219000100 seed the six the farm grows). The list
+ * stays editable for another variety or a rename, and shows the lengths each
+ * one is sold in. Owner and manager only, like the rest of the
  * catalogue (PRD §3.1); the categories_write policy enforces it server-side.
  */
 export function CategoriesPanel({
   repo,
   categories,
+  grades,
   canWrite,
   newId,
   onChanged,
@@ -115,6 +127,16 @@ export function CategoriesPanel({
           }
           columns={[
             { key: 'name', header: 'Variety', render: (c) => c.name },
+            {
+              key: 'standard',
+              header: 'Standard lengths',
+              render: (c) => gradeSummary(grades, c.id, 'standard'),
+            },
+            {
+              key: 'spray',
+              header: 'Spray lengths',
+              render: (c) => gradeSummary(grades, c.id, 'spray'),
+            },
             ...(canWrite
               ? [
                   {

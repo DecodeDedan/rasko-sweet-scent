@@ -13,20 +13,22 @@ const COPIES = 4
  */
 export function VarietyBand() {
   const names = site.varieties.items.flatMap((variety) => [
-    variety.tradeName ?? variety.label,
-    ...(variety.botanicalName !== null ? [variety.botanicalName] : []),
+    { text: variety.tradeName ?? variety.label, isBotanical: false },
+    ...(variety.botanicalName !== null ? [{ text: variety.botanicalName, isBotanical: true }] : []),
   ])
 
   return (
     <div className="rw-band" aria-hidden="true">
       <div className="rw-band__track">
         {Array.from({ length: COPIES }, (_, copy) =>
-          names.map((name, index) => (
+          names.map((name) => (
             <span
-              className={index % 2 === 0 ? 'rw-band__word' : 'rw-band__word rw-band__word--outline'}
-              key={`${copy}-${name}`}
+              className={
+                name.isBotanical ? 'rw-band__word rw-band__word--outline' : 'rw-band__word'
+              }
+              key={`${copy}-${name.text}`}
             >
-              {name}
+              {name.text}
             </span>
           )),
         )}

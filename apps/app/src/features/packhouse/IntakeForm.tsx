@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button, Field, Input, Modal, formatQuantity } from '@rasko/ui'
 
-import { REJECTION_CODE_NUMBERS, rejectionLabel } from './types.js'
+import { REJECTION_CODE_NUMBERS, lineName, rejectionLabel } from './types.js'
 import type { DeliveryDetail, IntakeReport } from './types.js'
 
 interface Props {
@@ -145,9 +145,7 @@ export function IntakeForm({ delivery, onClose, onSubmit }: Props) {
               style={{ border: 0, padding: 0, margin: 0 }}
             >
               <legend className="rsk-section-title">
-                {line.product_name}
-                {line.stem_length_cm ? `, ${line.stem_length_cm} cm` : ''}:{' '}
-                {formatQuantity(line.quantity_sent)} on the delivery note
+                {lineName(line)}: {formatQuantity(line.quantity_sent)} on the delivery note
               </legend>
               <div className="rsk-row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <Field label="Received" isRequired>

@@ -393,6 +393,8 @@ export class DashboardRepository {
        ) m ON m.product_id = p.id
        WHERE p.deleted_at IS NULL AND p.is_active = 1
          AND COALESCE(m.total, 0) <= p.low_stock_threshold
+         -- Never stocked and no threshold of its own: unused, not running low.
+         AND (m.total IS NOT NULL OR p.low_stock_threshold > 0)
        -- Negative stock first: FR-6.7 treats it as a distinct, worse state than
        -- merely being under threshold, and two products can sit the same
        -- distance below their own thresholds while only one has actually run out.

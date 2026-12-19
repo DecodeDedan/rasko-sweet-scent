@@ -119,6 +119,8 @@ export const TABLES: readonly TableSpec[] = [
       c('category_id', 'uuid'),
       // 'standard' | 'spray' (migration 20260926000100).
       c('stem_form', 'text'),
+      // Length grade; null when not graded (migration 20261219000100).
+      c('length_cm', 'int'),
       c('unit', 'text'),
       c('cost_price_cents', 'money'),
       c('selling_price_cents', 'money'),

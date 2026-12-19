@@ -1530,6 +1530,47 @@
   font-size: var(--rasko-text-12);
 }
 
+/* Search, then variety, form and length on one row. */
+@media (min-width: 768px) {
+  .product-filters {
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  }
+}
+
+.product-name {
+  display: grid;
+  gap: 2px;
+}
+
+.product-name__sku {
+  color: var(--rasko-text-secondary);
+  font-size: var(--rasko-text-12);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------- Product: price sheet */
+
+.price-sheet__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.price-sheet__row {
+  display: grid;
+  grid-template-columns: 1fr minmax(8rem, 11rem);
+  align-items: center;
+  gap: var(--rasko-space-3);
+  padding: var(--rasko-space-2) 0;
+  border-bottom: 1px solid var(--rasko-border);
+}
+
+.price-sheet__sku {
+  margin-left: var(--rasko-space-2);
+  color: var(--rasko-text-secondary);
+  font-size: var(--rasko-text-12);
+}
+
 /* ------------------------------------------------ M-Pesa salary payouts */
 
 .payout-list {

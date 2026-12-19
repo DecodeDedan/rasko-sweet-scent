@@ -36,6 +36,7 @@ import {
   DELIVERY_STATUS_LABEL,
   canSharePackhouseReport,
   canWritePackhouse,
+  lineName,
   lineOutcome,
   rejectionLabel,
 } from './types.js'
@@ -43,6 +44,7 @@ import type {
   DeliveryDetail,
   DeliveryStatus,
   DeliverySummary,
+  PackhouseProduct,
   QualityRow,
   ReasonRow,
 } from './types.js'
@@ -96,7 +98,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
   const [reasons, setReasons] = useState<ReasonRow[]>([])
   const [options, setOptions] = useState<{
     clients: Array<{ id: string; name: string }>
-    products: Array<{ id: string; name: string }>
+    products: PackhouseProduct[]
   }>({ clients: [], products: [] })
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -592,10 +594,7 @@ export function PackhouseScreen({ role, scope }: ScreenProps) {
                 if (outcome.short > 0) figures.push(['Short', formatQuantity(outcome.short)])
                 return (
                   <article key={line.id} className="packhouse-line">
-                    <p className="packhouse-line__name">
-                      {line.product_name}
-                      {line.stem_length_cm ? `, ${line.stem_length_cm} cm` : ''}
-                    </p>
+                    <p className="packhouse-line__name">{lineName(line)}</p>
                     <dl className="packhouse-line__figures">
                       {figures.map(([label, value]) => (
                         <div key={label}>

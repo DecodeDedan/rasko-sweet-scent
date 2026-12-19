@@ -73,6 +73,13 @@ export function rejectionLabel(code: number): string {
   return REJECTION_CODES[code] ?? `Code ${code}`
 }
 
+export interface PackhouseProduct {
+  id: string
+  name: string
+  unit: string
+  length_cm: number | null
+}
+
 export interface DeliveryLine {
   id: string
   delivery_id: string
@@ -86,6 +93,15 @@ export interface DeliveryLine {
   rejected_secondary: number
   rejection_codes: number[]
   position: number
+}
+
+/** The length follows the name, unless the product is a length grade and says so already. */
+export function lineName(line: Pick<DeliveryLine, 'product_name' | 'stem_length_cm'>): string {
+  const length = line.stem_length_cm
+  if (length === null || new RegExp(`\\b${length}\\s*cm\\b`, 'i').test(line.product_name)) {
+    return line.product_name
+  }
+  return `${line.product_name}, ${length} cm`
 }
 
 /** Accepted and short counts are derived, never stored. */

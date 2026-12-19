@@ -9,25 +9,53 @@ import {
   STEM_FORMS,
   STEM_FORM_HINT,
   STEM_FORM_LABEL,
+  STEM_LENGTHS_CM,
+  MAX_LENGTH_CM,
+  MIN_LENGTH_CM,
+  isValidLength,
+  lengthLabel,
 } from './types.js'
 import { toCents } from '../invoices/currency.js'
 import type { Category, Product, ProductUnit, StemForm } from './types.js'
 
 /**
- * "Baby Blue" + spray -> "BB-SPR"; "Gunni" + standard -> "GUN-STD". A suggestion
- * only: the field stays editable, and uniqueness is checked on save.
+ * "Baby Blue" + spray + 80 -> "BB-SPR-80"; "Gunni" + standard -> "GUN-STD". A
+ * suggestion only: the field stays editable, and uniqueness is checked on save.
  */
-export function suggestSku(varietyName: string, form: StemForm): string {
+export function suggestSku(
+  varietyName: string,
+  form: StemForm,
+  length: number | null = null,
+): string {
   const words = varietyName.trim().split(/\s+/).filter(Boolean)
   const stem =
     words.length > 1
       ? words.map((word) => word[0]).join('')
       : (words[0] ?? '').replace(/[^a-z]/gi, '').slice(0, 3)
-  return `${stem.toUpperCase()}-${form === 'spray' ? 'SPR' : 'STD'}`
+  return `${stem.toUpperCase()}-${form === 'spray' ? 'SPR' : 'STD'}${length === null ? '' : `-${length}`}`
 }
 
-export function suggestName(varietyName: string, form: StemForm): string {
-  return `${varietyName.trim()} ${form === 'spray' ? 'spray' : 'standard'}`
+export function suggestName(
+  varietyName: string,
+  form: StemForm,
+  length: number | null = null,
+): string {
+  return `${varietyName.trim()} ${form === 'spray' ? 'spray' : 'standard'}${length === null ? '' : ` ${length} cm`}`
+}
+
+const NOT_GRADED = 'none'
+const OTHER_LENGTH = 'other'
+
+function lengthChoiceOf(length: number | null): string {
+  if (length === null) return NOT_GRADED
+  return STEM_LENGTHS_CM.includes(length) ? String(length) : OTHER_LENGTH
+}
+
+/** Null when not graded; NaN while another length is still empty or not a number. */
+function chosenLength(choice: string, other: string): number | null {
+  if (choice === NOT_GRADED) return null
+  if (choice !== OTHER_LENGTH) return Number(choice)
+  return other.trim() === '' ? Number.NaN : Number(other)
 }
 
 export interface ProductFormValues {
@@ -35,6 +63,7 @@ export interface ProductFormValues {
   name: string
   category_id: string
   stem_form: StemForm
+  length_cm: number | null
   unit: ProductUnit
   cost_price_cents: number
   selling_price_cents: number
@@ -61,7 +90,11 @@ export function ProductForm({
   const [name, setName] = useState(product?.name ?? '')
   const [categoryId, setCategoryId] = useState(product?.category_id ?? categories[0]?.id ?? '')
   const [stemForm, setStemForm] = useState<StemForm>(product?.stem_form ?? 'standard')
-  // Name and SKU follow the variety and form until the user types their own.
+  const [lengthChoice, setLengthChoice] = useState(lengthChoiceOf(product?.length_cm ?? null))
+  const [otherLength, setOtherLength] = useState(
+    product?.length_cm == null ? '' : String(product.length_cm),
+  )
+  // Name and SKU follow the variety, form and length until the user types their own.
   const [isNameTouched, setIsNameTouched] = useState(isEdit)
   const [isSkuTouched, setIsSkuTouched] = useState(isEdit)
   const [unit, setUnit] = useState<ProductUnit>(product?.unit ?? 'stem')
@@ -80,6 +113,13 @@ export function ProductForm({
     if (!name.trim()) return setError('Enter a product name.')
     if (!categoryId) return setError('Choose a variety.')
 
+    const length = chosenLength(lengthChoice, otherLength)
+    if (!isValidLength(length)) {
+      return setError(
+        `Enter a stem length from ${MIN_LENGTH_CM} to ${MAX_LENGTH_CM} cm, in whole centimetres.`,
+      )
+    }
+
     const costCents = toCents(cost)
     const priceCents = toCents(price)
     const thresholdValue = Number(threshold)
@@ -97,6 +137,7 @@ export function ProductForm({
       name: name.trim(),
       category_id: categoryId,
       stem_form: stemForm,
+      length_cm: length,
       unit,
       cost_price_cents: costCents,
       selling_price_cents: priceCents,
@@ -110,12 +151,16 @@ export function ProductForm({
 
   if (!isOpen) return null
 
-  const varietyName = categories.find((c) => c.id === categoryId)?.name ?? ''
-  function suggest(nextCategoryId: string, nextForm: StemForm) {
+  function suggest(
+    nextCategoryId: string,
+    nextForm: StemForm,
+    typedLength = chosenLength(lengthChoice, otherLength),
+  ) {
+    const nextLength = isValidLength(typedLength) ? typedLength : null
     const nextVariety = categories.find((c) => c.id === nextCategoryId)?.name ?? ''
     if (!nextVariety) return
-    if (!isNameTouched) setName(suggestName(nextVariety, nextForm))
-    if (!isSkuTouched) setSku(suggestSku(nextVariety, nextForm))
+    if (!isNameTouched) setName(suggestName(nextVariety, nextForm, nextLength))
+    if (!isSkuTouched) setSku(suggestSku(nextVariety, nextForm, nextLength))
   }
 
   return (
@@ -182,12 +227,37 @@ export function ProductForm({
         </fieldset>
 
         <Field
-          label="Name"
-          isRequired
-          {...(varietyName
-            ? { hint: 'Add a grade or length if you sell more than one, e.g. 60 cm.' }
-            : {})}
+          label="Stem length"
+          hint="Each length is its own product, with its own price and stock."
         >
+          <Select
+            value={lengthChoice}
+            onChange={(e) => {
+              setLengthChoice(e.target.value)
+              suggest(categoryId, stemForm, chosenLength(e.target.value, otherLength))
+            }}
+            options={[
+              { value: NOT_GRADED, label: lengthLabel(null) },
+              ...STEM_LENGTHS_CM.map((cm) => ({ value: String(cm), label: lengthLabel(cm) })),
+              { value: OTHER_LENGTH, label: 'Another length' },
+            ]}
+          />
+        </Field>
+        {lengthChoice === OTHER_LENGTH ? (
+          <Field label="Length in centimetres" isRequired>
+            <Input
+              isNumeric
+              inputMode="numeric"
+              value={otherLength}
+              onChange={(e) => {
+                setOtherLength(e.target.value)
+                suggest(categoryId, stemForm, chosenLength(OTHER_LENGTH, e.target.value))
+              }}
+            />
+          </Field>
+        ) : null}
+
+        <Field label="Name" isRequired>
           <Input
             value={name}
             onChange={(e) => {

@@ -21,7 +21,7 @@ const StemCanvas = dynamic(() => import('./StemCanvas').then((module) => module.
 })
 
 /** Viewport heights of scroll the section stays pinned for, per variety. */
-const SCROLL_PER_VARIETY = 95
+const SCROLL_PER_VARIETY = 80
 /** Scrub smoothing in seconds: long enough to feel weighted, short enough to track. */
 const SCRUB = 0.8
 /**
@@ -33,7 +33,7 @@ const SCRUB = 0.8
 const PIN_FROM = '(min-width: 56rem)'
 
 /**
- * The four varieties, pinned to the screen while the reader scrolls through
+ * The six varieties, pinned to the screen while the reader scrolls through
  * them one after another. The stem beside the text reshapes to each variety's
  * leaf as its panel arrives.
  *
@@ -183,7 +183,7 @@ export function StemStudy() {
                   <span className="rw-visually-hidden">Cut as </span>
                   {variety.forms.map((form) => (
                     <span className="rw-study__form" key={form}>
-                      {forms[form].name}
+                      {forms[form].name} {variety.lengths[form]}
                     </span>
                   ))}
                 </p>

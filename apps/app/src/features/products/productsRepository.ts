@@ -2,9 +2,10 @@ import { Repository } from '../../data/repositories/repository.js'
 import type { WriteContext } from '../../data/repositories/repository.js'
 import type { SqlDatabase } from '../../data/sqlite/types.js'
 import type { Role } from '../../auth/session.js'
-import { reasonRequired, signFor } from './types.js'
+import { MAX_LENGTH_CM, MIN_LENGTH_CM, isValidLength, reasonRequired, signFor } from './types.js'
 import type {
   Category,
+  Grade,
   MovementType,
   Product,
   ProductQuery,
@@ -65,19 +66,23 @@ function toStock(row: Record<string, unknown>): ProductStock {
   const currentStock = Number(row['stock_raw'] ?? 0) / SCALE
   const threshold = Number(row['low_stock_threshold'] ?? 0) / SCALE
   const cost = Number(row['cost_price_cents'] ?? 0)
+  // A grade never stocked and without its own threshold is unused, not running
+  // low. `lowStockAlerts` on the dashboard applies the same rule.
+  const isTracked = threshold > 0 || row['last_movement_at'] != null
 
   return {
     ...(row as unknown as Product),
     unit: String(row['unit'] ?? 'piece') as ProductStock['unit'],
     stem_form:
       row['stem_form'] === 'standard' || row['stem_form'] === 'spray' ? row['stem_form'] : null,
+    length_cm: row['length_cm'] == null ? null : Number(row['length_cm']),
     cost_price_cents: cost,
     selling_price_cents: Number(row['selling_price_cents'] ?? 0),
     low_stock_threshold: threshold,
     is_active: Number(row['is_active'] ?? 0) !== 0,
     categoryName: String(row['category_name'] ?? 'Uncategorised'),
     currentStock,
-    isLowStock: currentStock <= threshold,
+    isLowStock: isTracked && currentStock <= threshold,
     isNegative: currentStock < 0,
     valuationCents: Math.round(currentStock * cost),
     lastMovementAt: row['last_movement_at'] == null ? null : String(row['last_movement_at']),
@@ -128,6 +133,15 @@ export class ProductsRepository {
     )
   }
 
+  /** Every variety, form and length on sale, longest first. */
+  async grades(): Promise<Grade[]> {
+    return this.db.select<Grade>(
+      `SELECT DISTINCT category_id, stem_form, length_cm FROM products
+       WHERE deleted_at IS NULL AND is_active = 1 AND stem_form IS NOT NULL
+       ORDER BY length_cm DESC`,
+    )
+  }
+
   async list(query: ProductQuery = {}): Promise<ProductStock[]> {
     const params: unknown[] = []
     let where = ' WHERE p.deleted_at IS NULL'
@@ -145,9 +159,13 @@ export class ProductsRepository {
       where += ' AND p.stem_form = ?'
       params.push(query.stemForm)
     }
+    if (query.lengthCm !== undefined && query.lengthCm !== 'all') {
+      where += ' AND p.length_cm = ?'
+      params.push(query.lengthCm)
+    }
 
     const rows = await this.db.select<Record<string, unknown>>(
-      `${STOCK_SELECT}${where} ORDER BY cat.position, cat.name, p.stem_form, p.name COLLATE NOCASE`,
+      `${STOCK_SELECT}${where} ORDER BY cat.position, cat.name, p.stem_form, p.length_cm DESC, p.name COLLATE NOCASE`,
       params,
     )
     const stock = rows.map(toStock)
@@ -258,6 +276,7 @@ export class ProductsRepository {
     if (values.stem_form !== 'standard' && values.stem_form !== 'spray') {
       throw new ProductRuleError('Choose standard or spray.')
     }
+    this.requireValidLength(values.length_cm)
 
     const clash = await this.db.select<{ n: number }>(
       'SELECT COUNT(*) AS n FROM products WHERE UPPER(sku) = UPPER(?) AND deleted_at IS NULL',
@@ -276,8 +295,35 @@ export class ProductsRepository {
 
   async updateProduct(id: string, patch: Partial<Product>): Promise<void> {
     this.requireWriteAccess()
+    if (patch.length_cm !== undefined) this.requireValidLength(patch.length_cm)
     // Stock is not a field. It cannot be set here because it is not stored.
     await this.products.update(id, patch as never)
+  }
+
+  /** All or nothing, so a price list is never left half changed. */
+  async updatePrices(
+    changes: ReadonlyArray<{ id: string; selling_price_cents: number }>,
+  ): Promise<void> {
+    this.requireWriteAccess()
+    if (
+      changes.some((c) => !Number.isInteger(c.selling_price_cents) || c.selling_price_cents < 0)
+    ) {
+      throw new ProductRuleError('Enter a valid selling price.')
+    }
+    await this.db.transaction(async (tx) => {
+      for (const { id, selling_price_cents } of changes) {
+        await this.products.updateWithinTransaction(tx, id, { selling_price_cents })
+      }
+    })
+    this.context.onLocalWrite?.()
+  }
+
+  private requireValidLength(length: number | null): void {
+    if (!isValidLength(length)) {
+      throw new ProductRuleError(
+        `Enter a stem length from ${MIN_LENGTH_CM} to ${MAX_LENGTH_CM} cm, in whole centimetres.`,
+      )
+    }
   }
 
   async softDeleteProduct(id: string): Promise<void> {

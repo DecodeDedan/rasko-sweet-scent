@@ -565,3 +565,18 @@ is written in that country, checked against that country's numbering rules and
 stored as +E.164. Kenya is the default. The pack house report is headed with the
 pack house's name ("Rasko Packhouse", changeable in Settings) and prints on landscape
 A4 so all nine columns read at full size.
+
+### Stem length grades and two new varieties (2026-12-19)
+
+Silver Dollar and Cinerea join the catalogue and the website. Every variety is graded
+80, 70, 60, 55 and 50 cm as standard and as spray; Baby Blue standard also 45 and 40.
+Each grade is its own product, created without a price. Products has a length filter, a
+"Set prices" sheet and, under Varieties, the lengths each one is sold in. A product with
+no price cannot enter an order at zero. Edit product opened blank before this change and
+now opens on the product.
+
+For sign-off: the varieties listed without lengths were given 50 to 80 cm in both forms;
+the older ungraded "Baby Blue Spray" (KES 25.00) is kept because past orders use it.
+Silver Dollar and Cinerea show credited CC BY photographs from Wikimedia Commons until
+the farm has its own. Needed from the farm: photographs of both, and which species its
+Silver Dollar is.

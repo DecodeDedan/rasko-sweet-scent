@@ -52,6 +52,8 @@ export type Variety = {
   readonly description: string
   /** The forms it is cut in (standard, spray, or both). */
   readonly forms: readonly StemForm[]
+  /** Length grades per form (project owner, 2026-12-19), e.g. "40 to 80 cm". */
+  readonly lengths: Readonly<Record<StemForm, string>>
   /**
    * What the pinned 3D study says while this variety is on screen. Each note
    * restates the description, so the study makes no claim of its own.
@@ -59,8 +61,6 @@ export type Variety = {
   readonly study: readonly { readonly title: string; readonly body: string }[]
   /** Specification rows. A null value drops its row from the table. */
   readonly spec: {
-    /** e.g. "50 to 70 cm" */
-    readonly stemLength: Fact<string>
     /** e.g. "10 stems" */
     readonly bunchSize: Fact<string>
     /** e.g. "14 to 21 days" */
@@ -93,12 +93,14 @@ export const site = {
   seo: {
     title: 'Rasko Sweet Scent | Fresh Eucalyptus Foliage, Kenya',
     description:
-      'Rasko Sweet Scent grows Baby Blue, Gunni, Parvifolia and Globulus eucalyptus in Molo, Nakuru County, cut as standard stems or sprays, and supplies fresh foliage to florists and floral decorators in Kenya.',
+      'Rasko Sweet Scent grows Baby Blue, Silver Dollar, Parvifolia, Globulus, Gunni and Cinerea eucalyptus in Molo, Nakuru County, cut as standard stems or sprays for florists and decorators in Kenya.',
     /** What the business knows about, for the structured data. */
     topics: [
       'Eucalyptus',
       'Baby Blue eucalyptus',
       'Eucalyptus pulverulenta',
+      'Silver Dollar eucalyptus',
+      'Eucalyptus cinerea',
       'Eucalyptus gunnii',
       'Eucalyptus parvifolia',
       'Eucalyptus globulus',
@@ -120,10 +122,12 @@ export const site = {
 
   varieties: {
     heading: 'What we grow',
-    // Four varieties, confirmed by the project owner 2026-09-24 with a named
-    // photograph of each. Descriptions state only what those photographs show.
-    intro:
-      'Four eucalyptus varieties, all grown in open field beds, and every one of them cut as a standard stem or a spray.',
+    // Baby Blue, Parvifolia, Globulus and Gunni were confirmed by the project
+    // owner 2026-09-24 with a named photograph of each, and their descriptions
+    // state only what those photographs show. Silver Dollar and Cinerea, and
+    // every length, come from the owner's list of 2026-12-19. They have no
+    // farm photograph yet: theirs are licensed, and credited on the privacy page.
+    intro: 'Six eucalyptus varieties, every one of them cut as a standard stem or a spray.',
     /** Shown once beside the cards, so each card can simply say "Standard · Spray". */
     forms: {
       standard: { name: 'Standard', body: 'One straight stem, with leaf along its length.' },
@@ -139,6 +143,7 @@ export const site = {
         description:
           'Round leaves in close opposite pairs, matt silver over blue-green, running the whole length of the stem. It keeps much of its colour and its scent as it dries.',
         forms: ['standard', 'spray'],
+        lengths: { standard: '40 to 80 cm', spray: '50 to 80 cm' },
         study: [
           {
             title: 'Round leaves, in pairs',
@@ -150,32 +155,32 @@ export const site = {
           },
         ],
         spec: {
-          stemLength: null,
           bunchSize: null,
           vaseLife: null,
           availability: null,
         },
       },
       {
-        label: 'Long-leaf eucalyptus',
-        tradeName: 'Gunni',
-        botanicalName: 'Eucalyptus gunnii',
-        photo: 'variety-gunni',
-        description:
-          'Long, narrow green leaves on slender stems, with copper and orange new growth at the tips.',
+        label: 'Coin-leaf eucalyptus',
+        tradeName: 'Silver Dollar',
+        // The trade sells two species as Silver Dollar (E. cinerea and
+        // E. polyanthemos); the farm has not said which this one is.
+        botanicalName: null,
+        photo: 'variety-silver-dollar',
+        description: 'Rounded leaves in silver-green, the coin shape that gives it its name.',
         forms: ['standard', 'spray'],
+        lengths: { standard: '50 to 80 cm', spray: '50 to 80 cm' },
         study: [
           {
-            title: 'Long and narrow',
-            body: 'Long, narrow green leaves carried on slender stems.',
+            title: 'Round as a coin',
+            body: 'Rounded, silver-green leaves, the shape that gives it its name.',
           },
           {
-            title: 'Copper at the tips',
-            body: 'New growth comes through copper and orange at the tip of each stem.',
+            title: 'Graded by length',
+            body: 'Sorted from 50 to 80 cm, as a standard stem or a spray.',
           },
         ],
         spec: {
-          stemLength: null,
           bunchSize: null,
           vaseLife: null,
           availability: null,
@@ -189,6 +194,7 @@ export const site = {
         description:
           'Small, pointed blue-green leaves set closely along fine, branching stems. A light, airy filler.',
         forms: ['standard', 'spray'],
+        lengths: { standard: '50 to 80 cm', spray: '50 to 80 cm' },
         study: [
           {
             title: 'Small and pointed',
@@ -200,7 +206,6 @@ export const site = {
           },
         ],
         spec: {
-          stemLength: null,
           bunchSize: null,
           vaseLife: null,
           availability: null,
@@ -214,6 +219,7 @@ export const site = {
         description:
           'Broad, rounded green leaves on red stems, the new growth coming through bronze and red.',
         forms: ['standard', 'spray'],
+        lengths: { standard: '50 to 80 cm', spray: '50 to 80 cm' },
         study: [
           {
             title: 'Broad and rounded',
@@ -225,7 +231,56 @@ export const site = {
           },
         ],
         spec: {
-          stemLength: null,
+          bunchSize: null,
+          vaseLife: null,
+          availability: null,
+        },
+      },
+      {
+        label: 'Long-leaf eucalyptus',
+        tradeName: 'Gunni',
+        botanicalName: 'Eucalyptus gunnii',
+        photo: 'variety-gunni',
+        description:
+          'Long, narrow green leaves on slender stems, with copper and orange new growth at the tips.',
+        forms: ['standard', 'spray'],
+        lengths: { standard: '50 to 80 cm', spray: '50 to 80 cm' },
+        study: [
+          {
+            title: 'Long and narrow',
+            body: 'Long, narrow green leaves carried on slender stems.',
+          },
+          {
+            title: 'Copper at the tips',
+            body: 'New growth comes through copper and orange at the tip of each stem.',
+          },
+        ],
+        spec: {
+          bunchSize: null,
+          vaseLife: null,
+          availability: null,
+        },
+      },
+      {
+        label: 'Heart-leaf eucalyptus',
+        tradeName: 'Cinerea',
+        botanicalName: 'Eucalyptus cinerea',
+        photo: 'variety-cinerea',
+        description:
+          'Silver-grey leaves, round to heart-shaped, in opposite pairs set straight onto the stem under a waxy bloom.',
+        forms: ['standard', 'spray'],
+        lengths: { standard: '50 to 80 cm', spray: '50 to 80 cm' },
+        study: [
+          {
+            title: 'Round to heart-shaped',
+            body: 'Leaves in opposite pairs, set straight onto the stem with no stalk between.',
+          },
+          {
+            title: 'Silver-grey, waxy',
+            body: 'A waxy bloom over the leaf gives it its silver-grey colour.',
+          },
+        ],
+        spec: {
           bunchSize: null,
           vaseLife: null,
           availability: null,
@@ -284,11 +339,11 @@ export const site = {
   },
 
   /**
-   * The pinned 3D study: all four varieties in turn, the stem reshaping to
+   * The pinned 3D study: all six varieties in turn, the stem reshaping to
    * each one's leaf. The notes live on each variety (`study` above).
    */
   study: {
-    eyebrow: 'The four we are known for',
+    eyebrow: 'The six we grow',
   },
 
   enquiry: {
@@ -297,6 +352,7 @@ export const site = {
     /** What a useful first message contains. This is real trade guidance. */
     checklist: [
       'Which variety, and standard or spray',
+      'The stem length',
       'How many bunches',
       'The date you need them',
       'Where they are going',

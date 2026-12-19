@@ -17,7 +17,7 @@ function newId(): string {
 }
 
 function emptyLine(): DraftLine {
-  return { key: newId(), productId: null, description: '', quantity: '1', unitPrice: '0' }
+  return { key: newId(), productId: null, description: '', quantity: '1', unitPrice: '' }
 }
 
 export interface OrderFormValues {
@@ -66,8 +66,11 @@ export function OrderForm({ isOpen, onClose, products, clients, onSubmit }: Orde
     setLines((current) => current.map((line) => (line.key === key ? { ...line, ...patch } : line)))
   }
 
-  /** A catalogue price as the form shows it: whole units with two decimals. */
-  const asTyped = (cents: number) => (cents / 100).toFixed(2)
+  /**
+   * A catalogue price as the form shows it: whole units with two decimals. A
+   * product whose price is not set yet leaves the box empty to be filled in.
+   */
+  const asTyped = (cents: number) => (cents === 0 ? '' : (cents / 100).toFixed(2))
 
   /**
    * Choosing a catalogue product fills the description, and the current price
@@ -124,6 +127,11 @@ export function OrderForm({ isOpen, onClose, products, clients, onSubmit }: Orde
     }
     if (filled.some((line) => (Number(line.quantity) || 0) <= 0)) {
       setError('Every line needs a quantity greater than zero.')
+      return
+    }
+    const unpriced = filled.find((line) => line.unitPrice.trim() === '')
+    if (unpriced) {
+      setError(`Enter a unit price for ${unpriced.description.trim()}.`)
       return
     }
     const priced = filled.map((line) => ({ ...line, unitPrice: String(toCents(line.unitPrice)) }))

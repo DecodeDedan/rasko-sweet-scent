@@ -6,7 +6,7 @@ import type { SqlDatabase } from '../../../data/sqlite/types.js'
 import { OrdersRepository } from '../../orders/ordersRepository.js'
 import { PackhouseRepository, PackhouseRuleError, derivedId } from '../packhouseRepository.js'
 import { packhouseReportFileName, reportRows } from '../PackhouseReport.js'
-import { canSharePackhouseReport, isoWeek } from '../types.js'
+import { canSharePackhouseReport, isoWeek, lineName } from '../types.js'
 
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const TS = '2026-11-01T00:00:00.000Z'
@@ -203,6 +203,46 @@ describe('pack house', () => {
         lines: [],
       }),
     ).rejects.toThrow(/already settled/)
+  })
+
+  it('refuses to raise an order for a product whose price is not set', async () => {
+    await db.execute('UPDATE products SET selling_price_cents = 0 WHERE id = ?', [SILVER_DOLLAR])
+    await repo.recordIntake(DELIVERY, {
+      grnNumber: null,
+      dutyClerk: null,
+      arrivalTempC: null,
+      qcOfficer: null,
+      packhouseManager: null,
+      lines: [
+        {
+          id: 'l1',
+          quantityReceived: 11_350,
+          rejectedPrimary: 0,
+          rejectedSecondary: 0,
+          rejectionCodes: [],
+        },
+        {
+          id: 'l2',
+          quantityReceived: 1_700,
+          rejectedPrimary: 0,
+          rejectedSecondary: 0,
+          rejectionCodes: [],
+        },
+      ],
+    })
+    await expect(repo.settle(DELIVERY, orders)).rejects.toThrow(/Set a price for Silver Dollar/)
+    expect(await db.select('SELECT id FROM orders')).toHaveLength(0)
+  })
+
+  it('does not say a length twice when the product is already a length grade', () => {
+    expect(lineName({ product_name: 'Baby Blue spray 80 cm', stem_length_cm: 80 })).toBe(
+      'Baby Blue spray 80 cm',
+    )
+    expect(lineName({ product_name: 'Baby Blue, 60cm', stem_length_cm: 60 })).toBe(
+      'Baby Blue, 60cm',
+    )
+    expect(lineName({ product_name: 'Baby Blue', stem_length_cm: 55 })).toBe('Baby Blue, 55 cm')
+    expect(lineName({ product_name: 'Gunni spray', stem_length_cm: null })).toBe('Gunni spray')
   })
 
   it('finds the order an interrupted settle already wrote instead of raising a second', async () => {

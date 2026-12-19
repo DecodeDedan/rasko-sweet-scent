@@ -18,14 +18,16 @@ type Props = {
   photo: PhotoName
   children: ReactNode
   className?: string
+  /** CSS `sizes` when the card is not a quarter of the row. */
+  sizes?: string
 }
 
-export function PhotoCard({ photo, children, className }: Props) {
+export function PhotoCard({ photo, children, className, sizes = CARD_SIZES }: Props) {
   const classes = className === undefined ? 'rw-card' : `rw-card ${className}`
 
   return (
     <div className={classes}>
-      <Plate photo={photo} shape="portrait" sizes={CARD_SIZES} />
+      <Plate photo={photo} shape="portrait" sizes={sizes} />
       <div className="rw-card__body">{children}</div>
     </div>
   )
